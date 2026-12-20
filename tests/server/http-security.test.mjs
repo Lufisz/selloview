@@ -384,7 +384,7 @@ test(
       assert.ok([400, 404].includes(result.status), `${denied} -> ${result.status}`);
     }
     const landing = (await browser.request('/')).text;
-    assert.match(landing, /Your Shopify store,<br\s*\/>on the big screen\./);
+    assert.match(landing, /Your Shopify sales,<br\s*\/>on your TV\./);
     assert.match(landing, /href="\/register"/);
     assert.match((await browser.request('/app')).text, /src="\/owner\/owner.js"/);
     assert.match((await browser.request('/register')).text, /src="\/owner\/owner.js"/);

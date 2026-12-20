@@ -1,16 +1,22 @@
 # Selloview
 
-A calm Shopify dashboard for the TV in your shop or office. Sales, orders, trends and what needs attention, on one screen, without opening Shopify admin.
+I got tired of opening Shopify on my phone or in a browser just to check our sales. I had a TV hanging on the wall doing absolutely nothing.
+
+So I built Selloview. Now I can just look up and see how much we’ve sold, what orders just came in and which ones need attention.
+
+It runs on your own server and connects to Shopify with read-only access. All you need on the TV is a browser.
+
+[Try the live demo](https://selloview.com/) · No account needed.
 
 ![A short tour of the sample dashboard: home page, board and TV mode](docs/screenshots/tour.gif)
 
-*The sample store "Sunday Supply" is fictional. No real merchant data appears anywhere in this repository.*
+*Sunday Supply is a fictional store. The weekly goal is currently only available in the demo.*
 
 ## How it works
 
 ![Shopify sends read-only data to the Selloview server, which serves the owner's phone or laptop and a display-only TV view](docs/images/how-it-works.svg)
 
-- **Read-only.** Selloview asks Shopify for four read scopes and never writes to the store.
+- **Read-only.** Selloview can read orders and stock levels, but it can’t change them.
 - **The server does the work.** It calculates the figures and keeps the Shopify key encrypted. Browsers never see it.
 - **The TV only gets what it shows.** No customer data, no store address, no admin links, no credentials.
 
@@ -18,7 +24,7 @@ A calm Shopify dashboard for the TV in your shop or office. Sales, orders, trend
 
 ![The TV shows a code, the owner approves it on a phone, and the TV starts showing the board](docs/images/pairing.svg)
 
-No typing passwords on a TV remote. Each TV gets its own session that the owner can remove at any time.
+Enter the code on your phone or laptop instead of typing a password with the TV remote. You can disconnect any TV from your dashboard.
 
 ## What you see
 
@@ -26,7 +32,7 @@ No typing passwords on a TV remote. Each TV gets its own session that the owner 
 | --- | --- |
 | ![Owner board with sales, trend chart, attention items and latest orders](docs/screenshots/dashboard.png) | ![TV mode of the same board](docs/screenshots/tv.png) |
 
-## Try it
+## Run the demo locally
 
 Requires **Node.js 22.16+**. The sample uses fictional data and needs no Shopify account.
 

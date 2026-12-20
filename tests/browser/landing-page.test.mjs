@@ -64,16 +64,16 @@ test('states pricing and beta limits honestly', () => {
   assert.match(html, /No card required/);
   assert.match(html, /one store, one screen/);
   assert.match(html, /Paid plans are not available yet/);
-  assert.match(html, /Open-source release planned/);
+  assert.match(html, /Selloview is open source/);
   assert.match(html, /Beta access is limited/);
   assert.match(html.replace(/\s+/g, ' '), /beyond the current pilot is not available yet/);
   assert.doesNotMatch(html, /limited time|hurry|\d+\s+days left/i);
-  assert.match(html, /No countdown trial/);
+  assert.match(html, /no trial countdown/);
   assert.doesNotMatch(html, /[$€£]\s?\d+\s*(?:\/|per)\s*(?:mo|month|year)/i);
 });
 
 test('preview is labelled synthetic and avoids real data and customer details', () => {
-  assert.match(html, /Synthetic preview · not real store data/);
+  assert.match(html, /Sample data · not a real store/);
   assert.doesNotMatch(html, /rubbery/i);
   assert.doesNotMatch(html, /@[a-z0-9-]+\.[a-z]{2,}/i);
 });
@@ -88,7 +88,7 @@ test('contains no fake proof, badges, guarantees or invented contact links', () 
 });
 
 test('has the direct headline and a pilot restriction beside the calls to action', () => {
-  assert.match(html, /Your Shopify store,<br\s*\/>on the big screen\./);
+  assert.match(html, /Your Shopify sales,<br\s*\/>on your TV\./);
   const heroCopy = html.slice(html.indexOf('class="hero-copy"'), html.indexOf('<figure'));
   assert.match(heroCopy, /View the working demo/);
   assert.match(heroCopy, /Check beta availability/);

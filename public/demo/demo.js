@@ -41,12 +41,12 @@ const DIALOGS = {
     body: 'The planned integration would let you authorise read-only access to a Google Analytics property. We would show traffic with its reporting window and refresh time. It would not claim to match Shopify visitor counts. Nothing is connected in this prototype.',
   },
   source: {
-    title: 'Open by intention.',
-    body: `${BRAND_NAME} is a working prototype for a free, self-hostable business overview. The source is currently local and has not been published to GitHub. Public releases, a licence and installation instructions will follow only if we decide to continue. No account or analytics service is required for this preview.`,
+    title: 'About Selloview',
+    body: `${BRAND_NAME} is an open-source Shopify dashboard for TVs. The code and self-hosting guide are at github.com/Lufisz/selloview. This demo uses fictional orders. Weekly goals are only available in the demo for now.`,
   },
   support: {
-    title: 'A small tool, supported by people.',
-    body: 'Optional donations could help with development and hosting. No donation account is connected yet, and this preview cannot accept payments. The intended self-hosted version will not require a donation or subscription.',
+    title: 'Support the project',
+    body: 'If you find Selloview useful, you can share it or report a bug on GitHub. The demo doesn’t accept payments.',
   },
 };
 
@@ -136,7 +136,7 @@ function route() {
   );
   // Views escape every text value they interpolate; this app never renders API data.
   appElement.innerHTML = renderPage(path);
-  document.title = `${BRAND_NAME} · ${PAGE_TITLES[path] ?? 'Your business, in plain sight'}`;
+  document.title = `${BRAND_NAME} · ${PAGE_TITLES[path] ?? 'Your Shopify sales, on your TV'}`;
   window.scrollTo(0, 0);
 }
 

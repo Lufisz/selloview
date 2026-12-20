@@ -61,7 +61,7 @@ function demoHeader(activePage = '') {
 
 function demoFooter() {
   return `<footer class="site-footer">
-    <span>A little less checking. A little more clarity.</span>
+    <span>Shopify sales and orders on your TV.</span>
     <div>
       ${actionButton({ action: 'source', label: 'Project notes' })}
       <button class="text-button" data-action="support">${icon('heart')} Support the project</button>
@@ -80,19 +80,19 @@ function checkbox(name, label, checked) {
 
 const PRINCIPLES = [
   {
-    number: '01 / CONTEXT',
-    title: 'A quiet day is still a useful day.',
-    text: "See the week, not just this minute. Keep progress in view when there isn't a new order to watch.",
+    number: '01 / SALES',
+    title: 'How are sales this week?',
+    text: 'Compare sales with last week and see which days were busiest.',
   },
   {
-    number: '02 / FOCUS',
-    title: 'The important things, not everything.',
-    text: 'A few clear numbers. The orders that need attention. No digging through another wall of charts.',
+    number: '02 / ORDERS',
+    title: 'What still needs packing?',
+    text: 'See the latest orders and how long they’ve been waiting, without putting customer names on the TV.',
   },
   {
-    number: '03 / OWNERSHIP',
-    title: 'Your screen. Your choice.',
-    text: 'Designed for the browser, built toward self-hosting. No AI subscription needed to show your numbers.',
+    number: '03 / TV',
+    title: 'How do I get it on the wall?',
+    text: 'Open Selloview in the TV browser and enter the code on your phone or laptop. The board updates automatically.',
   },
 ];
 
@@ -116,16 +116,16 @@ export function renderHome(state) {
   <main id="main" class="landing" tabindex="-1">
     <section class="hero">
       <div>
-        <span class="eyebrow"><span class="tiny-line"></span> A CLEARER VIEW OF THE EVERYDAY</span>
-        <h1>Your business,<br>in plain sight<span class="heading-dot">.</span></h1>
+        <span class="eyebrow"><span class="tiny-line"></span> SELLOVIEW DEMO</span>
+        <h1>Your Shopify sales,<br>on your TV<span class="heading-dot">.</span></h1>
       </div>
       <div class="hero-copy">
-        <p>Sales, progress, and the things that need you.<br class="desktop-only"> One calm overview, on the screen you already have.</p>
+        <p>See how much you've sold, what just came in and which orders need attention without picking up your phone.</p>
         <div class="hero-actions">
           <a class="button primary" href="#/setup">Create your board ${icon('arrow')}</a>
           <a class="quiet-link" href="#/dashboard">Take a look first</a>
         </div>
-        <div class="hero-note">No signup in this prototype. Just explore.</div>
+        <div class="hero-note">No account or Shopify store needed.</div>
       </div>
     </section>
     <section class="preview-frame" aria-label="Sample business dashboard">
@@ -139,8 +139,8 @@ export function renderHome(state) {
     ${renderPrinciples()}
     <section class="project-strip">
       <div>
-        <h2>A small tool. An open direction.</h2>
-        <p>We're shaping a free, open-source business dashboard. This is the first working prototype.</p>
+        <h2>Run Selloview on your own server</h2>
+        <p>The code and setup instructions are on GitHub. This demo uses a fictional store.</p>
       </div>
       ${actionButton({ action: 'source', label: 'About the project', iconName: 'arrow', className: 'button secondary' })}
     </section>
@@ -164,8 +164,8 @@ function renderStepIndicator(currentStep) {
 
 function renderStoreStep(storeText) {
   return `<span class="eyebrow">START WITH THE BASICS</span>
-    <h1>Make room for<br>a clearer view.</h1>
-    <p class="setup-description">First, tell us which store your board is for.</p>
+    <h1>Which store do you want to use?</h1>
+    <p class="setup-description">Try the setup with a sample store. This demo won’t connect to Shopify.</p>
     <form id="store-form">
       <label for="store-domain">Shopify store address</label>
       <input id="store-domain" name="store" type="text" autocomplete="off" placeholder="your-store.myshopify.com" value="${escapeHtml(storeText)}" aria-describedby="store-hint store-error" required maxlength="80">
@@ -179,7 +179,7 @@ function renderStoreStep(storeText) {
 
 function renderPermissionsStep(storeText) {
   return `<span class="eyebrow">A READ-ONLY CONNECTION</span>
-    <h1>A little access.<br>Nothing more.</h1>
+    <h1>What can Selloview read?</h1>
     <p class="setup-description">In the real product, Shopify would ask you to approve access to <strong>${escapeHtml(storeText)}</strong>.</p>
     <div class="permission-box">
       <div class="permission-heading">${icon('bag')}<strong>${BRAND_NAME} would like to read</strong></div>
@@ -188,7 +188,7 @@ function renderPermissionsStep(storeText) {
         <li>${icon('check')} Products and available inventory</li>
         <li>${icon('check')} Fulfillment status</li>
       </ul>
-      <p>No editing products. No sending messages.<br>No changing your store.</p>
+      <p>Selloview can’t change anything in your store.</p>
     </div>
     <div class="inline-notice">${statusDot('amber')} Simulated authorisation, not a Shopify login.</div>
     ${actionButton({ action: 'approve', label: 'Approve sample connection', iconName: 'arrow', className: 'button primary full-width' })}
@@ -196,9 +196,9 @@ function renderPermissionsStep(storeText) {
 }
 
 function renderBoardDetailsStep(settings) {
-  return `<span class="eyebrow">KEEP WHAT MATTERS</span>
-    <h1>Your board.<br>Your priorities.</h1>
-    <p class="setup-description">A few details, then you're ready to explore.</p>
+  return `<span class="eyebrow">SAMPLE DASHBOARD</span>
+    <h1>What goes on your TV?</h1>
+    <p class="setup-description">Name your board and try a weekly goal with the sample sales figures.</p>
     <form id="board-form">
       <label for="board-name">Business name</label>
       <input id="board-name" name="name" maxlength="60" value="${escapeHtml(settings.name)}" required>
@@ -276,9 +276,9 @@ export function renderConnections({ settings }) {
     'connections',
     `<main id="main" class="settings-layout" tabindex="-1">
     <div class="page-heading">
-      <span class="eyebrow">THE INPUTS</span>
-      <h1>Only what you need.</h1>
-      <p>Start with your store. Add context when it's useful.</p>
+      <span class="eyebrow">DEMO WORKSPACE</span>
+      <h1>Connections</h1>
+      <p>See where the sample figures come from.</p>
     </div>
     <section class="connection-card">
       <div class="connection-icon shopify-icon">${icon('bag')}</div>
@@ -322,9 +322,9 @@ export function renderSettings({ settings }) {
     'settings',
     `<main id="main" class="settings-layout" tabindex="-1">
     <div class="page-heading">
-      <span class="eyebrow">MAKE IT YOURS</span>
-      <h1>A few good defaults.</h1>
-      <p>Keep your overview useful. Leave the rest out.</p>
+      <span class="eyebrow">DEMO WORKSPACE</span>
+      <h1>Board settings</h1>
+      <p>Choose what to show on the sample dashboard.</p>
     </div>
     <form id="settings-form" class="settings-form">
       <section class="settings-section">
