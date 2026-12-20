@@ -3,6 +3,16 @@
 .centered-text {
   text-align: center;
 }
+/* demo.html's summary for search engines and browsers without JavaScript. The app replaces it on
+   load, so it stays hidden while the script runs instead of flashing as unstyled text. */
+.page-fallback {
+  visibility: hidden;
+}
+@media (scripting: none) {
+  .page-fallback {
+    visibility: visible;
+  }
+}
 .text-button.centered {
   display: flex;
   margin: 13px auto 0;

@@ -34,6 +34,14 @@ test('the sample page carries a heading and an HTTPS link before any script runs
   assert.match(appContent, /href="https:\/\//);
 });
 
+test('the sample summary stays hidden until the app replaces it, unless scripts are off', () => {
+  const page = fs.readFileSync(new URL('../../public/demo/demo.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../../public/demo/demo.css', import.meta.url), 'utf8');
+  assert.match(page, /<main id="main" class="page-fallback"/);
+  assert.match(css, /\.page-fallback \{\s*visibility: hidden;/);
+  assert.match(css, /@media \(scripting: none\) \{\s*\.page-fallback \{\s*visibility: visible;/);
+});
+
 test('with a site origin the static sample site gains share tags, a sitemap and robots.txt', async (context) => {
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'selloview-demo-site-'));
   context.after(() => fs.rmSync(outputDir, { recursive: true, force: true }));
