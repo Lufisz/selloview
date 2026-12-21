@@ -33,6 +33,8 @@ To run the full app locally (`npm run start:server`), follow [docs/self-hosting.
   `fix(tv): fit the pairing screen on any TV`, `docs: explain the setup`, `chore(deps): update Prettier`.
   Use `feat`, `fix`, `docs`, `refactor`, `test` or `chore`, and an optional scope such as `tv`, `owner`,
   `demo` or `shopify`.
+- Every pull request into `main` needs the CI checks to pass and an approval from a code owner
+  ([.github/CODEOWNERS](.github/CODEOWNERS)). Pushing new commits dismisses earlier approvals.
 - Plain code: descriptive names, ordinary loops and branches, readable multi-line templates.
   Reuse the existing helpers in `public/shared/ui.js`, `public/shared/board.js`, the CSS tokens at the top of
   `public/shared/styles.css` and the board styles in `public/shared/board.css` instead of adding
