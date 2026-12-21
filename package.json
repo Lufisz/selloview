@@ -22,7 +22,7 @@
     "prettier": "3.10.3"
   },
   "dependencies": {
-    "@shopify/shopify-api": "15.1.4",
+    "@shopify/shopify-api": "15.1.5",
     "better-auth": "1.7.30"
   }
 }
