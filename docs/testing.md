@@ -49,9 +49,11 @@ Temporary directories come from `makeTemporaryDirectory`, never from `os.tmpdir(
 
 ## A real browser: the sample board
 
-`tests/qa/browser_qa.py` drives the sample board in Chrome: the setup flow, period switching, settings, the dark TV view, and that every route fits widths from 360 to 1920 px, with no console errors and no request leaving the server. It needs Python 3 with [Playwright](https://playwright.dev/python/) and a Chrome or Chromium. It does not cover the owner page or the TV page; those are covered by the Node tests above.
+`tests/qa/browser_qa.py` drives the sample board in Chrome: the setup flow, period switching, settings, the dark TV view, and that every route fits widths from 360 to 1920 px, with no console errors and no request leaving the server. CI runs it on every pull request as the `Browser QA` check and keeps the screenshots of a failed run. It needs Python 3 with the pinned [Playwright](https://playwright.dev/python/) in `tests/qa/requirements.txt` and a Chrome or Chromium. It does not cover the owner page or the TV page; those are covered by the Node tests above.
 
 ```sh
+python3 -m pip install -r tests/qa/requirements.txt
+python3 -m playwright install chromium
 npm start                                  # in one terminal, http://127.0.0.1:4317
 python3 tests/qa/browser_qa.py             # in another
 ```

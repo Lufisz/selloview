@@ -1,0 +1,18 @@
+# Who is asked to review a pull request. GitHub requests a review from the owners of every file a
+# pull request touches; the last matching line wins.
+* @Lufisz
+
+# Trust boundaries: sign-in, Shopify credentials, what a TV may see, and what the server serves.
+/server/accounts/ @Lufisz
+/server/shopify/ @Lufisz
+/server/screens/ @Lufisz
+/server/http/ @Lufisz
+/server/config.mjs @Lufisz
+/server/private-files.mjs @Lufisz
+/SECURITY.md @Lufisz
+
+# Supply chain and automation.
+/.github/ @Lufisz
+/package.json @Lufisz
+/package-lock.json @Lufisz
+/tests/qa/requirements.txt @Lufisz
