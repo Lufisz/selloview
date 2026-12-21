@@ -26,3 +26,11 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /tests/qa
+    schedule:
+      interval: weekly
+    assignees: [Lufisz]
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(deps-dev)

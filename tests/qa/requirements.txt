@@ -1,0 +1,2 @@
+# Pinned for CI; Dependabot proposes updates.
+playwright==1.66.1
