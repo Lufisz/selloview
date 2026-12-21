@@ -26,7 +26,8 @@ const RENEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const ID_BYTES = 16;
 const SECRET_BYTES = 32;
 const CODE_ATTEMPTS_PER_CREATION = 5;
-// 32 symbols without look-alikes (no 0/O, 1/I): 8 symbols is 40 bits.
+// 32 symbols without look-alikes (no 0/O, 1/I): 8 symbols is 40 bits. 32 divides 256, so
+// `byte % 32` in generateCode picks every symbol equally often; keep the length a power of two.
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 const CREDENTIAL_PATTERN = /^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
