@@ -1,12 +1,28 @@
 # Proposes updates as pull requests, so the pinned actions and the exact dependency versions do not
-# go stale. Each one runs the CI checks like any other change.
+# go stale. Each one runs the CI checks like any other change. Updates of the same kind are grouped
+# into one pull request, so they do not conflict over package-lock.json.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    assignees: [Lufisz]
+    labels: [dependencies, github_actions]
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        patterns: ['*']
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    assignees: [Lufisz]
+    labels: [dependencies, javascript]
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps-dev)
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
