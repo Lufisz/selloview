@@ -4,7 +4,7 @@ import os
 import subprocess
 import tempfile
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CHROME = os.environ.get('CHROME')
@@ -28,7 +28,8 @@ FIND_CUT_OFF = """(selector) => {
             box.left >= Math.max(0, limit.left) - 1 &&
             box.top >= Math.max(0, limit.top) - 1 &&
             box.right <= Math.min(innerWidth, limit.right) + 1 &&
-            box.bottom <= Math.min(innerHeight, limit.bottom) + 1;
+            box.bottom <= Math.min(innerHeight, limit.bottom) + 1 &&
+            (element.clientWidth === 0 || element.scrollWidth <= element.clientWidth + 1);
         if (!fits) problems.push(`"${element.textContent.trim().slice(0, 40)}" is cut off`);
     }
     return problems;
@@ -45,9 +46,8 @@ def start_app():
     return process, json.loads(line)
 
 
-def run_checks(browser, app):
+def run_checks(browser, app, problems):
     origin = app['origin']
-    problems = []
 
     def open_page(path, cookies):
         context = browser.new_context(reduced_motion='reduce')
@@ -69,6 +69,8 @@ def run_checks(browser, app):
             page.set_viewport_size({'width': width, 'height': 900})
             if page.evaluate('document.documentElement.scrollWidth > innerWidth'):
                 problems.append(f'{name} {width}px: wider than the window')
+            if page.evaluate("[...document.querySelectorAll('.orders-scroll')].some(e => e.scrollWidth > e.clientWidth)"):
+                problems.append(f'{name} {width}px: the orders table needs sideways scrolling')
             page.screenshot(path=str(OUTPUT / f'{name}-{width}.png'), full_page=True)
 
     sign_in = open_page('/app', {})
@@ -92,16 +94,26 @@ def run_checks(browser, app):
     orders = tv.locator('.orders-panel tbody tr').count()
     if orders != LATEST_ORDERS:
         problems.append(f'tv-board: {orders} latest orders instead of {LATEST_ORDERS}')
-    check_tv(tv, 'tv-board', '.metric-value, .orders-panel tr, .attention-item, .revenue-chart, .board-footnote')
-    return problems
+    check_tv(tv, 'tv-board', '.metric-value, .orders-panel tr, .orders-panel td, .attention-item, .revenue-chart, .board-footnote')
+
+
+def save_open_pages(browser):
+    pages = [page for context in browser.contexts for page in context.pages]
+    for number, page in enumerate(pages, start=1):
+        page.screenshot(path=str(OUTPUT / f'failed-{number}.png'))
 
 
 def main():
     process, app = start_app()
+    problems = []
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(executable_path=CHROME, headless=True)
-            problems = run_checks(browser, app)
+            try:
+                run_checks(browser, app, problems)
+            except Error as error:
+                problems.append(str(error))
+                save_open_pages(browser)
             browser.close()
     finally:
         process.terminate()
