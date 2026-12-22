@@ -160,26 +160,66 @@ sudo -u selloview sqlite3 /var/lib/selloview/selloview.sqlite ".backup '/var/lib
 ```
 
 Keep the configuration backup somewhere private: it contains the secrets that decrypt the Shopify
-credentials. Restore once on a spare machine before you rely on a backup. If the encryption key is
-lost, the board says **Reconnect** and you connect Shopify again; no data is lost, because figures
-are always re-read from Shopify.
+credentials. Restore once on a spare machine before you rely on a backup. A restored database must
+belong to `selloview` with mode 600, or the server refuses to open it. If the encryption key is lost,
+the board says **Reconnect** and you connect Shopify again; no data is lost, because figures are always
+re-read from Shopify.
 
 ## Upgrading
 
+Read the [release notes](https://github.com/Lufisz/selloview/releases) first. Then write down the two
+values this prints: they are your way back.
+
 ```sh
 cd /opt/selloview
-sudo systemctl stop selloview
-# back up first (see above)
-sudo git pull
+sudo git rev-parse --short HEAD                      # 1. the version you run now
+sudo systemctl stop selloview                        # files must not change while they are copied
+BACKUP=/var/backups/selloview-$(date +%Y%m%d-%H%M%S)
+sudo install -d -m 700 "$BACKUP"
+sudo cp -a /var/lib/selloview "$BACKUP/data"
+sudo cp -a /etc/selloview "$BACKUP/config"
+echo "$BACKUP"                                       # 2. the backup
+
+sudo git switch main
+sudo git pull --ff-only
 sudo npm ci --omit=dev --ignore-scripts
 sudo -u selloview node --env-file=/etc/selloview/selloview.env scripts/admin.mjs migrate
 sudo systemctl start selloview
 ```
 
+Then check `/healthz`, your workspace and one TV.
+
 The server refuses to start on a database from a different schema version until you run `migrate`.
 Paired TVs notice the new version on their next poll and reload themselves. A screen already on this
 version or later waits a random moment within the following minute, so they do not all fetch the page
 at once; a screen still on an older page reloads at once.
+
+### Going back
+
+Put the old code back first. That is enough unless the upgrade changed the database.
+
+```sh
+cd /opt/selloview
+sudo systemctl stop selloview
+sudo git checkout <the version you wrote down>
+sudo npm ci --omit=dev --ignore-scripts
+sudo systemctl start selloview
+journalctl -u selloview -n 20
+```
+
+If the log says `schema_not_current`, the old code cannot read the newer database. Restore the backup
+too:
+
+```sh
+sudo systemctl stop selloview
+sudo mv /var/lib/selloview /var/lib/selloview.failed
+sudo cp -a <the backup you wrote down>/data /var/lib/selloview
+sudo systemctl start selloview
+```
+
+The backup's `config` folder holds the old settings, in case you changed them for the upgrade. Screens
+paired and appearance settings changed after the backup are gone. If the board says **Reconnect**, connect
+Shopify again. Delete `/var/lib/selloview.failed` once everything works: it holds the same private data.
 
 ## Coming from the earlier `BETA_` settings
 
