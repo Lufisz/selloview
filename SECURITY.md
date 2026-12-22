@@ -64,6 +64,7 @@ Disconnect deletes Selloview's stored credentials. It does not uninstall the Sho
 - `npm run admin -- revoke` signs an owner out everywhere; the address stays invited, so the owner can request a new code and sign in again. `npm run admin -- remove` deletes the owner with the workspace, paired screens and stored Shopify credentials, and the address is uninvited. It does not uninstall the Shopify app, and it should run with the service stopped: a running server could still write the credentials back, and keeps that workspace's figures in memory until it restarts.
 - A visitor is never told that the mail provider failed: that is what keeps a code request from answering differently for an invited address. An owner whose code never arrives has to ask the operator to read the journal. The timing is hidden by a fixed minimum answer time (100 ms), not by doing identical work, so work that ever approached 100 ms would show through.
 - There is no audit log of sign-ins or owner actions.
+- `/healthz/figures` tells anyone who asks whether the store's figures are updating. It names no store, owner or reason.
 - Shopify uninstall and privacy webhooks are not implemented. An uninstall is noticed on the next failed read.
 - The auth secret and the grant encryption key live in the service's environment file. Anyone who can read that file together with the grant files can decrypt the credentials.
 - `node:sqlite` is still experimental in Node.js. The database file is standard SQLite.

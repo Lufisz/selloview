@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { curlAvailable } from '../helpers/app-server.mjs';
+import { curlAvailable, httpRequest } from '../helpers/app-server.mjs';
 import { createTokenStore } from '../../server/shopify/token-store.mjs';
 import { isUsableSnapshot } from '../../public/shared/snapshot-validation.js';
 import { renderPaired } from '../../public/tv/tv-view.js';
@@ -469,4 +469,52 @@ test('a grant file is bound to its workspace, app and store', async (t) => {
   await assert.rejects(otherWorkspace.load(), { code: 'token_store' });
   const privateFlow = createTokenStore({ ...options, filePath: second });
   await assert.rejects(privateFlow.load(), { code: 'token_store' });
+});
+
+function readFiguresHealth(scenario) {
+  return httpRequest({ origin: scenario.handle.origin, pathname: '/healthz/figures' });
+}
+
+test('/healthz/figures reports refreshes that keep failing, then recovers', http, async (t) => {
+  const { scenario, alice } = await connectedAlice(t);
+  t.mock.method(console, 'error', () => {});
+  // Someone keeps watching while time passes, so every check makes one refresh due.
+  async function watchUntil(status) {
+    return waitFor(
+      async () => {
+        scenario.clock.offsetMs += THREE_MINUTES_MS;
+        await alice.browser.shopifyStatus();
+        const health = await readFiguresHealth(scenario);
+        return health.status === status ? health : null;
+      },
+      { label: `status ${status}` },
+    );
+  }
+  assert.deepEqual((await readFiguresHealth(scenario)).json, { status: 'ok' });
+
+  scenario.upstream.state.graphqlOverride = () => ({ status: 500, json: {} });
+  const failing = await watchUntil(503);
+  assert.deepEqual(failing.json, { status: 'failing' }, 'no store, owner or reason');
+  const server = await httpRequest({ origin: scenario.handle.origin, pathname: '/healthz' });
+  assert.equal(server.status, 200, 'the server itself is up');
+
+  scenario.upstream.state.graphqlOverride = null;
+  await watchUntil(200);
+});
+
+test('/healthz/figures reports a store that has to be reconnected', http, async (t) => {
+  const { scenario, alice } = await connectedAlice(t);
+  t.mock.method(console, 'error', () => {});
+  scenario.upstream.state.graphqlOverride = () => ({ status: 403, json: {} });
+  scenario.clock.offsetMs = THREE_MINUTES_MS;
+  await alice.browser.shopifyStatus();
+
+  await waitFor(async () => (await readFiguresHealth(scenario)).status === 503, {
+    label: 'the lost access is reported',
+  });
+});
+
+test('/healthz/figures is ok while no store is connected', http, async (t) => {
+  const scenario = await createScenario(t);
+  assert.equal((await readFiguresHealth(scenario)).status, 200);
 });

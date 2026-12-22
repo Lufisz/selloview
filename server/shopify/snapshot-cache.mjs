@@ -6,6 +6,9 @@ import { buildSnapshot } from '../metrics.mjs';
 export const STALE_MS = 5 * 60 * 1000;
 // How often a connected workspace's figures are refreshed in the background.
 export const REFRESH_MS = 120 * 1000;
+// One failed refresh is normal. This many in a row, about ten minutes of someone watching, is
+// something the operator should hear about.
+const FAILURES_BEFORE_ALERT = 5;
 
 // Only these error codes are ever shown to clients; anything else becomes 'refresh_failed'.
 const SAFE_ERROR_CODES = new Set([
@@ -51,6 +54,7 @@ export function createSnapshotCache({
     lastSuccessAt: null,
     lastAttemptAt: null,
     errorCode: null,
+    failuresInARow: 0,
     inflight: null,
     generation: 0,
   };
@@ -71,6 +75,8 @@ export function createSnapshotCache({
     errorCode: cache.errorCode,
   });
 
+  cache.isFailing = () => cache.failuresInARow >= FAILURES_BEFORE_ALERT;
+
   cache.refresh = () => {
     if (cache.inflight) return cache.inflight;
     const generation = cache.generation;
@@ -83,10 +89,12 @@ export function createSnapshotCache({
         cache.snapshot = snapshot;
         cache.lastSuccessAt = now();
         cache.errorCode = null;
+        cache.failuresInARow = 0;
       })
       .catch((error) => {
         if (generation !== cache.generation) return;
         cache.errorCode = toSafeErrorCode(error);
+        cache.failuresInARow += 1;
         onFailure(error);
       })
       .finally(() => {
@@ -103,6 +111,7 @@ export function createSnapshotCache({
     cache.lastSuccessAt = null;
     cache.lastAttemptAt = null;
     cache.errorCode = null;
+    cache.failuresInARow = 0;
     cache.inflight = null;
   };
 
