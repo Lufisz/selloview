@@ -3,9 +3,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { API_VERSION, QUERIES, ShopifyError, extractData, validateStore } from './shop-data.mjs';
 import { createShopifyFetch } from './http.mjs';
 
-// Shopify advises waiting a second after it throttles an app: the allowance refills all the time.
-// ceiling: 15 s of waiting per query, upgrade: follow the restore rate in Shopify's reply if
-// `api_throttled` still shows up in the journal
+// ceiling: 15 s of waiting per query, upgrade: follow the restore rate in Shopify's reply
 const THROTTLE_WAITS_MS = [1000, 2000, 4000, 8000];
 
 export function createAdminRunner({ store, connection, fetchImpl = fetch, wait = pause }) {
@@ -49,7 +47,7 @@ export function createAdminRunner({ store, connection, fetchImpl = fetch, wait =
     } catch {
       throw new ShopifyError('bad_output');
     }
-    // GraphQL reports a lost permission or a throttled query with HTTP 200.
+    // GraphQL reports these errors with HTTP 200.
     if (Array.isArray(payload?.errors)) {
       const hasErrorCode = (code) =>
         payload.errors.some((error) => error?.extensions?.code === code);
@@ -62,7 +60,6 @@ export function createAdminRunner({ store, connection, fetchImpl = fetch, wait =
     return extractData(payload);
   }
 
-  /** Runs one fixed query. A throttled one is repeated after a wait, so earlier pages are kept. */
   return async function run(name, variables = {}) {
     for (const waitMs of THROTTLE_WAITS_MS) {
       try {
