@@ -1,8 +1,4 @@
-// Per-workspace Shopify store links and pending OAuth attempts (SQLite, schema version 3).
-//
-// A workspace is linked to at most one store and a store to at most one workspace (UNIQUE on
-// both), which is what stops a second owner from ever reading the first owner's figures.
-// Credentials are NOT here: they live in encrypted per-workspace grant files (token-store.mjs).
+// A store belongs to at most one workspace (UNIQUE), so nobody can read another owner's figures.
 import crypto from 'node:crypto';
 import { sha256Hex } from '../hashing.mjs';
 
@@ -29,8 +25,7 @@ export const SHOPIFY_SCHEMA = `
     ON shopify_oauth_attempt (expires_at);
 `;
 
-// ceiling: 50 store connections waiting for Shopify's approval for the whole server (10 per
-// minute), upgrade: per-workspace caps when many owners connect at once
+// ceiling: 50 connections waiting for approval on the whole server, upgrade: per-workspace caps
 export const MAX_OPEN_ATTEMPTS = 50;
 
 // ---- store links -----------------------------------------------------------------------------
@@ -51,10 +46,7 @@ export function readLinkByShop(database, shop) {
   );
 }
 
-/**
- * Links the workspace to the store in one statement. Returns 'ok', or 'conflict' when another
- * workspace already holds that store. The UNIQUE constraint decides races, not a prior read.
- */
+/** Returns 'ok', or 'conflict' when another workspace holds the store. UNIQUE decides races. */
 export function claimStore(database, { workspaceId, shop, state, nowMs }) {
   try {
     database
@@ -90,10 +82,7 @@ export function restoreLink(database, { workspaceId, previous, nowMs }) {
 
 // ---- pending OAuth attempts ------------------------------------------------------------------
 
-/**
- * Records one pending attempt. Starting again replaces the workspace's earlier attempt, so at
- * most one is ever valid per workspace. Returns false when too many are open overall.
- */
+/** Replaces the workspace's earlier attempt. Returns false when too many are open overall. */
 export function createAttempt(database, attempt) {
   database.prepare('DELETE FROM shopify_oauth_attempt WHERE expires_at <= ?').run(attempt.nowMs);
   database
@@ -137,11 +126,7 @@ export function discardAttemptsForWorkspace(database, workspaceId) {
 
 // ---- who is still signed in ------------------------------------------------------------------
 
-/**
- * The owner's Better Auth session, looked up by id, or null when it was deleted (sign-out,
- * revocation) or has expired. The callback cannot carry the SameSite=Strict session cookie, so
- * this is how it proves that the initiating session is still alive.
- */
+/** Proves that the session that started the flow is still alive; null when it is not. */
 export function readLiveSession(database, sessionId, nowMs) {
   const row = database
     .prepare(

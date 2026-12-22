@@ -1,7 +1,4 @@
-// The four reporting periods as the browser names and draws them. The server decides how each one
-// is computed (server/metrics.mjs) and which are accepted as a setting (server/accounts/
-// workspaces.mjs); tests/server/settings-contract.test.mjs keeps the three lists in step.
-// Shortest first, which is the order of the settings form. The TV page loads this module.
+// The server has its own lists of these; settings-contract.test.mjs keeps them in step.
 import { hasOwn } from './format.js';
 
 export const PERIODS = Object.freeze({

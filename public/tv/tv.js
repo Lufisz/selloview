@@ -1,6 +1,4 @@
-// TV page controller. A TV is either waiting with a pairing code or showing its paired state.
-// Whenever access ends (revoked, expired, cleared cookie) the page drops everything it held and
-// asks for a new code. No browser storage; the credentials are HttpOnly cookies.
+// When access ends, the page drops everything it held and asks for a new code.
 import {
   createChallenge,
   exchangePairing,
@@ -20,15 +18,13 @@ import {
 
 const PAIRING_POLL_MS = 3000;
 const RETRY_MS = 15000;
-// After a deploy every screen sees the new page code within one poll. Each waits a random part of
-// this long before reloading, so the screens do not all fetch the page at the same moment.
+// Each screen waits a random part of this, so they do not all reload at the same moment.
 const RELOAD_SPREAD_MS = 60 * 1000;
 
 const app = document.querySelector('#app');
 let timer = null;
 let lastDisplay = null;
-// The TV's own clock may be wrong. Data age is judged on the server's clock, advanced by the
-// time elapsed here since the answer arrived.
+// The TV's own clock may be wrong, so data age is judged on the server's clock.
 let serverClock = null;
 // Page code version this page was loaded with; a newer one from the server triggers a reload.
 let loadedAppVersion = null;

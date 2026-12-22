@@ -1,5 +1,4 @@
-// The sign-in endpoints in front of Better Auth, with Better Auth itself replaced by a stub that
-// answers at once, so the only time a request can take is what the gateway adds.
+// Better Auth is a stub that answers at once, so only the gateway's own delay is measured.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';

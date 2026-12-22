@@ -1,6 +1,4 @@
-// Shared scenario setup for the Shopify tests. The app server, Better Auth, SQLite, the
-// grant files and the Shopify OAuth/collector code are all real; only the outbound Shopify
-// transport is the synthetic fixture in synthetic-shopify.mjs.
+// Everything is real except the outbound Shopify transport.
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -40,10 +38,7 @@ export function shopifyEnvironment({ tokenDirectory, key, ownerEmail = ALICE }) 
   };
 }
 
-/**
- * Two invited owners (the first is the allowed owner), a running app server and a synthetic
- * Shopify. `clock.offsetMs` moves only the service's clock (token expiry, attempt expiry).
- */
+/** The first owner is the allowed one. `clock.offsetMs` moves only the service's clock. */
 export async function createScenario(t, { invites = [ALICE, BOB], ownerEmail = ALICE } = {}) {
   const environment = await createAppEnvironment(t, { invites });
   const tokenDirectory = path.join(environment.directory, 'grants');

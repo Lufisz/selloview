@@ -1,5 +1,3 @@
-// The only Shopify address a page may navigate to when connecting a store. Used by the owner
-// page; pure, no fetching.
 import { normaliseStore } from '../shared/format.js';
 
 const AUTHORIZE_PATH = '/admin/oauth/authorize';
@@ -10,11 +8,7 @@ const READ_ONLY_SCOPES = Object.freeze([
   'read_inventory',
 ]);
 
-/**
- * Accepts only an HTTPS Shopify authorize URL on the exact configured store host.
- * Optional scope and redirect_uri parameters must match what this app requests.
- * Returns the normalised URL string, or null.
- */
+/** Returns the normalised URL, or null unless it is our own request to the configured store. */
 export function validateAuthorizeUrl(value, { store, callbackUrl }) {
   if (typeof value !== 'string' || typeof store !== 'string' || normaliseStore(store) !== store) {
     return null;

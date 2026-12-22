@@ -1,5 +1,4 @@
-// The owner page's client helpers (fixed same-origin requests, honest failures) and the sign-in and
-// owner views. Requests use a fake fetch: nothing leaves this process.
+// Requests use a fake fetch: nothing leaves this process.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

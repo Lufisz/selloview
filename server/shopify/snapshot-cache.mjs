@@ -35,13 +35,7 @@ function toIsoOrNull(milliseconds) {
   return milliseconds === null ? null : new Date(milliseconds).toISOString();
 }
 
-/**
- * In-memory snapshot cache with singleflight refresh.
- * A failed refresh keeps the last good snapshot and records only a safe error code; `onFailure`
- * receives the real error so the operator can log it.
- * @param {{ fetchSnapshot: () => object | Promise<object>, now?: () => number,
- *   onFailure?: (error: unknown) => void }} options
- */
+/** A failed refresh keeps the last good snapshot; `onFailure` receives the real error. */
 export function createSnapshotCache({
   fetchSnapshot,
   now = () => Date.now(),
@@ -110,10 +104,6 @@ export function createSnapshotCache({
   return cache;
 }
 
-/**
- * Snapshot cache for one store, filled through `run`: a Shopify query runner such as the one
- * `createAdminRunner` returns.
- */
 export function createShopSnapshotCache({ store, run, now = () => Date.now(), onFailure }) {
   return createSnapshotCache({
     now,

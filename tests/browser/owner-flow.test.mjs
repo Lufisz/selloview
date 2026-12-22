@@ -1,6 +1,4 @@
-// What an owner does on the page over time: signing in, changing settings, connecting a store,
-// pairing a screen. The real controller runs against SYNTHETIC server answers; each action is a
-// click, a form submission or one of the page's own timers firing.
+// Runs the real controller; each action is a click, a form submission or a timer firing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { syntheticSnapshot } from '../helpers/synthetic-snapshot.mjs';

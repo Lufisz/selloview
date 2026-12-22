@@ -1,8 +1,4 @@
-// HTTP routes for the owner's Shopify connection. Owner routes need the Better Auth session
-// (and, when changing anything, exact Origin, JSON and the session-bound CSRF token). The OAuth
-// callback is different: it arrives from Shopify as a cross-site navigation, so the SameSite=Strict
-// session cookie is absent by design. It is authorized by the signed SDK state, the single-use
-// pending attempt and the path-scoped binding cookie instead (see connect-flow.mjs).
+// The callback arrives cross-site, without a session cookie; see connect-flow.mjs.
 import { validateStore } from './shop-data.mjs';
 import { RequestRejection, assertSameOriginJson, readJsonObject } from '../http/guards.mjs';
 import { createRateLimiter } from '../http/rate-limiter.mjs';
@@ -31,14 +27,6 @@ const START_DENIALS = Object.freeze({
   start_failed: { status: 502, error: 'start_failed' },
 });
 
-/**
- * @param {object} dependencies
- * @param {ReturnType<import('./connection-service.mjs').createShopifyService>} dependencies.shopify
- * @param {import('node:sqlite').DatabaseSync} dependencies.database
- * @param {string} dependencies.origin
- * @param {Readonly<Record<string, string>>} dependencies.responseHeaders  Security headers.
- * @param {(request) => string} dependencies.clientAddress
- */
 export function createShopifyRoutes({
   shopify,
   database,

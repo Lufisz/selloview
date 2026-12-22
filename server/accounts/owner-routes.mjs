@@ -1,6 +1,4 @@
-// The owner's own endpoints: who is signed in (and their store connection), their workspace
-// settings, and whether sign-up is open. The workspace is always the session user's; no owner or
-// workspace id is read from the request.
+// The workspace is always the session user's; no owner or workspace id is read from the request.
 import { assertSameOriginJson, readJsonObject } from '../http/guards.mjs';
 import { ensureWorkspace, updateWorkspaceSettings } from './workspaces.mjs';
 
@@ -8,18 +6,7 @@ const SESSION_PATH = '/api/session';
 const SETTINGS_PATH = '/api/settings';
 const REGISTRATION_PATH = '/api/registration';
 
-/**
- * @param {object} dependencies
- * @param {import('node:sqlite').DatabaseSync} dependencies.database
- * @param {string} dependencies.origin
- * @param {ReturnType<typeof import('./registration.mjs').createRegistrationPolicy>} dependencies.registration
- * @param {{inspect: (workspaceId: string, ownerEmail: string) => Promise<{connection: object}>}} dependencies.shopify
- * @param {(response, status, body, extraHeaders?) => void} dependencies.reply
- * @param {(request) => Promise<object|null>} dependencies.lookupSession
- * @param {(request, response) => Promise<object|null>} dependencies.requireCsrfSession
- * @param {(sessionId: string) => string} dependencies.csrfTokenFor
- * @returns {Map<string, Function>} handlers keyed by `METHOD /path`
- */
+/** Returns handlers keyed by `METHOD /path`. */
 export function createOwnerRoutes({
   database,
   origin,

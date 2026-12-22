@@ -1,5 +1,4 @@
-// One owner, one workspace. The owner is always an authenticated user id taken from a verified
-// session on the server; nothing here accepts an owner or workspace id from a browser.
+// The owner is always the user id of a verified session, never an id from a browser.
 import crypto from 'node:crypto';
 import { inTransaction } from './private-database.mjs';
 
@@ -25,10 +24,7 @@ const WORKSPACE_SCHEMA = `
   );
 `;
 
-/**
- * Call after Better Auth's migration: workspace.owner_user_id references its user table. The
- * schema version is owned by accounts.mjs, which applies every table group together.
- */
+/** Call after Better Auth's migration: workspace.owner_user_id references its user table. */
 export function applyWorkspaceSchema(database) {
   database.exec(WORKSPACE_SCHEMA);
 }
@@ -82,10 +78,7 @@ export function readWorkspaceById(database, workspaceId) {
   return toWorkspace(row);
 }
 
-/**
- * Returns the owner's workspace, creating it once. The UNIQUE owner column makes concurrent
- * first requests converge on the same row; the loser's insert is ignored.
- */
+/** Creates the workspace once: the UNIQUE owner column decides concurrent first requests. */
 export function ensureWorkspace(database, ownerUserId) {
   const existing = readWorkspace(database, ownerUserId);
   if (existing) return existing;
@@ -111,10 +104,7 @@ export function ensureWorkspace(database, ownerUserId) {
   return readWorkspace(database, ownerUserId);
 }
 
-/**
- * Applies a validated settings patch if the caller saw the current revision.
- * Returns { status: 'ok' | 'conflict' | 'invalid', workspace }.
- */
+/** Returns { status: 'ok' | 'conflict' | 'invalid', workspace }. */
 export function updateWorkspaceSettings(database, ownerUserId, { patch, expectedRevision }) {
   const validPatch = parseSettingsPatch(patch);
   const revisionIsValid =

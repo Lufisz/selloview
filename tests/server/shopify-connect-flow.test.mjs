@@ -1,6 +1,4 @@
-// The start of the connect flow, with the SDK replaced by a synthetic stand-in: nothing here
-// contacts Shopify. The OAuth suite covers the whole round trip over HTTP; this file covers what
-// the flow does when the SDK refuses, fails or answers with anything but the fixed redirect.
+// The SDK is a synthetic stand-in: nothing here contacts Shopify.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openInitializedDatabase } from '../../server/accounts/accounts.mjs';

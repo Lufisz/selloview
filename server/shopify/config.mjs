@@ -1,8 +1,4 @@
-// Optional Shopify settings, read from the private runtime environment.
-//
-// All six names absent: the app honestly reports "setup required" and offers no connection.
-// Some but not all, or any malformed value: startup fails (fail closed) and names the settings to
-// fix. The values never reach a browser, a log or a serialized config object.
+// No settings means "setup required". Incomplete or malformed ones stop the start.
 import path from 'node:path';
 import { ShopifyError, validateStore } from './shop-data.mjs';
 import { normalizeInviteEmail } from '../accounts/accounts.mjs';
@@ -73,11 +69,7 @@ function parseStore(value) {
   }
 }
 
-/**
- * Pure: never reads files. Returns `{ status: 'setup_required' }` or a frozen ready config whose
- * secrets are non-enumerable. Throws ShopifyError('invalid_connection_config'), whose message
- * names the settings to fix and never a value.
- */
+/** Secrets are non-enumerable, and the error names settings, never a value. */
 export function loadShopifyConfig(env, { projectRoot = PROJECT_ROOT } = {}) {
   const missingNames = SETTING_NAMES.filter((name) => isBlank(env[name]));
   if (missingNames.length === SETTING_NAMES.length) {
