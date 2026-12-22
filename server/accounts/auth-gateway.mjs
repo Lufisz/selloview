@@ -13,7 +13,7 @@ import {
   SIGN_OUT_PATH,
 } from './auth.mjs';
 
-const CODE_PATTERN = /^\d{6}$/;
+const CODE_PATTERN = /^\d{8}$/;
 const MAX_EMAIL_LENGTH = 254;
 // Every answer from these endpoints takes at least this long, far more than the work behind it
 // (about a millisecond), so how long an answer takes says nothing about whether the address has an

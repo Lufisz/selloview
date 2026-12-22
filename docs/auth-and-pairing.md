@@ -13,13 +13,13 @@ Every route starts from a verified session or display cookie. No route reads an 
 
 ## Owner sign-in
 
-- [Better Auth](https://www.better-auth.com) with its `emailOTP` plugin owns users, sessions, one-time codes (stored hashed; 6 digits, valid 5 minutes, 3 attempts) and the sign-in rate limits (stored in SQLite). The settings are named constants at the top of `server/accounts/auth.mjs`.
+- [Better Auth](https://www.better-auth.com) with its `emailOTP` plugin owns users, sessions, one-time codes (stored hashed; 8 digits, valid 5 minutes, 3 attempts) and the sign-in rate limits (stored in SQLite). The settings are named constants at the top of `server/accounts/auth.mjs`.
 - **Invite only.** The running server cannot create a user (`databaseHooks.user.create.before` refuses). An account exists because an operator ran `npm run admin -- invite <email>`, or, only when [self-service registration](#self-service-registration-optional) is on, because an emailed code proved the address and there is room. A code request for an uninvited address gets the same answer as for an invited one, and nothing is sent.
 - **Three endpoints only.** Of Better Auth's endpoints, a browser can reach send-code, sign-in and sign-out. Everything else (sign-up, passwords, social login, email change, session listing) answers 404, both in `accounts/auth-gateway.mjs` and inside the library (`disabledPaths` and a `hooks.before` allowlist). Better Auth's bodies are never passed through; only its cookies and its rate-limit delay are.
 - **One owner, one workspace** (`workspace.owner_user_id` is `UNIQUE`). Its settings (period and theme, plus a revision that lets screens notice a change) live in SQLite and change only through `POST /api/settings`.
 - **Cookies** are `HttpOnly` and `SameSite=Strict`. When the origin is https they are also `Secure` and carry the `__Secure-` prefix. A session lasts 7 days. Sign-out and `npm run admin -- revoke <email>` delete the session rows.
 - **State-changing requests** need the exact `Origin`, `Sec-Fetch-Site: same-origin` when the browser sends it, a JSON content type, a body of at most 2 KiB with exactly the expected keys, and the CSRF token in `X-CSRF-Token`. The token is an HMAC of the session id (`server/accounts/owner-session.mjs`); the page keeps it in memory only.
-- **Rate limits** for sign-in: 3 code requests, 6 sign-ins and 20 sign-outs a minute per client address, 30 for anything else.
+- **Rate limits** for sign-in: 3 code requests, 6 sign-ins and 20 sign-outs a minute per client address, 30 for anything else. On top of that, one owner is sent at most 5 codes in 15 minutes, whoever asks. Past that the answer stays the same, no code is sent, the newest one keeps working, and the journal gets a `code_limit_reached` line.
 
 ## Self-service registration (optional)
 

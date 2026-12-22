@@ -29,8 +29,9 @@ test('email and code parsing accept only plausible input', () => {
   assert.equal(parseEmail('  Owner@Example.TEST '), 'owner@example.test');
   for (const bad of ['', 'owner', 'a@b', 'a b@example.test', null, 5])
     assert.equal(parseEmail(bad), null);
-  assert.equal(parseCode('123 456'), '123456');
-  for (const bad of ['12345', '1234567', 'abcdef', '', null]) assert.equal(parseCode(bad), null);
+  assert.equal(parseCode('1234 5678'), '12345678');
+  for (const bad of ['123456', '1234567', '123456789', 'abcdefgh', '', null])
+    assert.equal(parseCode(bad), null);
 });
 
 test('client requests use fixed same-origin routes and keep the CSRF token out of bodies', async () => {
@@ -45,11 +46,11 @@ test('client requests use fixed same-origin routes and keep the CSRF token out o
   assert.equal(sent.calls[0].options.headers['X-CSRF-Token'], undefined);
 
   const verified = fakeFetchReturning(200, { ok: true });
-  await verifySignInCode('a@example.test', '123456', verified.fetchImpl);
+  await verifySignInCode('a@example.test', '12345678', verified.fetchImpl);
   assert.equal(verified.calls[0].url, '/api/auth/sign-in/email-otp');
   assert.deepEqual(JSON.parse(verified.calls[0].options.body), {
     email: 'a@example.test',
-    otp: '123456',
+    otp: '12345678',
   });
 
   const loggedOut = fakeFetchReturning(200, { ok: true });
