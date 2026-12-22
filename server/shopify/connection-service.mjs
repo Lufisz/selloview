@@ -137,7 +137,6 @@ export function createShopifyService({
       return runtime ? runtime.logo.image : null;
     },
 
-    /** Monitoring: true when the connected store lost its access or keeps failing to refresh. */
     async isStoreFailing() {
       const link = isReady ? readLinkByShop(database, config.store) : null;
       if (!link) return false;
