@@ -21,7 +21,7 @@ import { HISTORY_DAYS, validateStore } from './shopify/shop-data.mjs';
  *              week: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals },
  *              today: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals } }} periods
  * @property {{ days60: ChartSeries, month: ChartSeries, week: ChartSeries, today: ChartSeries }} charts
- *   Per period: 60, 30 or 7 local days, or the 24 hours of today.
+ *   Per period: 60, 30 or 7 local days, or the 24 hours of today. Days that were not read are left out.
  * @property {Array<{ number: string, createdAt: string, amountCents: number, paymentStatus: string, fulfillmentStatus: string, url?: string }>} recentOrders
  * @property {AttentionItem[]} attention  At most three.
  * @property {{ count: number, overdueCount: number }} backlog
@@ -47,6 +47,13 @@ const RECENT_ORDER_COUNT = 8;
 const WEEK_DAYS = 7;
 const THIRTY_DAYS = 30;
 const SIXTY_DAYS = 60;
+// How many days before today each period and its comparison reach back.
+const DAYS_COMPARED = Object.freeze({
+  today: 1,
+  week: WEEK_DAYS * 2,
+  month: THIRTY_DAYS * 2,
+  days60: SIXTY_DAYS * 2,
+});
 // Longer daily charts label the first and last day and every Nth day between; the weekly chart
 // labels every day by its weekday.
 const DATE_LABEL_EVERY_N_DAYS = new Map([
@@ -376,6 +383,24 @@ function buildTodayChart(orders, windows, nowMs, timeZone) {
   };
 }
 
+// For an order list that was cut off. Orders are read newest first, so the oldest days are the ones
+// missing. The charts leave those days out, and a comparison that needs them is emptied: the board
+// then says "No previous baseline" instead of showing growth that never happened.
+function dropUnreadDays({ periods, charts }, orders, today, timeZone) {
+  const oldestOrder = orders.at(-1);
+  // The oldest order's own day may be only partly read, so the day after it is the first full one.
+  const oldestReadDay = oldestOrder ? localDate(oldestOrder.at, timeZone) : today;
+  const firstFullDay = addDays(oldestReadDay, 1);
+
+  for (const [period, daysCompared] of Object.entries(DAYS_COMPARED)) {
+    const chart = charts[period];
+    chart.current = chart.current.filter((point) => point.date >= firstFullDay);
+    if (addDays(today, -daysCompared) >= firstFullDay) continue;
+    chart.previous = [];
+    periods[period].previous = summarizeTotals(0, 0);
+  }
+}
+
 // Paid (or partly paid) orders still waiting to be fulfilled. Fetched coverage only.
 function summarizeBacklog(orders, nowMs) {
   let count = 0;
@@ -500,6 +525,8 @@ export function buildSnapshot(raw, now = new Date()) {
     week: buildDaysChart(orders, WEEK_DAYS, windows, timeZone),
     today: buildTodayChart(orders, windows, nowMs, timeZone),
   };
+  const periods = buildPeriods(orders, windows, nowMs, timeZone, raw.since.getTime());
+  if (!raw.ordersComplete) dropUnreadDays({ periods, charts }, orders, windows.today, timeZone);
 
   return {
     source: 'shopify',
@@ -519,7 +546,7 @@ export function buildSnapshot(raw, now = new Date()) {
       inventoryComplete: raw.inventoryComplete,
       notes: buildCoverageNotes(raw),
     },
-    periods: buildPeriods(orders, windows, nowMs, timeZone, raw.since.getTime()),
+    periods,
     charts,
     recentOrders: buildRecentOrders(orders, domain),
     attention: buildAttention({ raw, domain, overdueCount: backlog.overdueCount, inventory }),
