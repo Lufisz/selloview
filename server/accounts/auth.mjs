@@ -79,15 +79,27 @@ const RATE_LIMIT_RULES = Object.freeze({
 
 // Stops someone with many addresses from flooding one inbox or guessing codes.
 // ceiling: kept in memory, so a restart clears it, upgrade: SQLite if restarts become frequent
-const OWNER_CODE_LIMIT = Object.freeze({ limit: 5, windowMs: 15 * 60 * 1000 });
+const CODE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const CODES_PER_OWNER = 5;
+// Lower, so one address cannot use up all codes and lock the owner out.
+const CODES_PER_OWNER_AND_ADDRESS = 3;
 
 function guardBrowserEndpoints() {
-  const ownerCodes = createRateLimiter(OWNER_CODE_LIMIT);
+  const ownerCodes = createRateLimiter({ limit: CODES_PER_OWNER, windowMs: CODE_LIMIT_WINDOW_MS });
+  const addressCodes = createRateLimiter({
+    limit: CODES_PER_OWNER_AND_ADDRESS,
+    windowMs: CODE_LIMIT_WINDOW_MS,
+  });
 
-  // Unknown addresses are not counted, because they would only fill the limiter.
+  // Counts only what is sent to a real owner, so strangers cannot fill the limiters.
   async function isOverOwnerLimit(context) {
     const owner = await context.context.internalAdapter.findUserByEmail(context.body.email);
-    return Boolean(owner) && !ownerCodes.consume(owner.user.id).allowed;
+    if (!owner) return false;
+    const ownerId = owner.user.id;
+    if (!ownerCodes.peek(ownerId).allowed) return true;
+    const address = context.request.headers.get(CLIENT_IP_HEADER);
+    if (!addressCodes.consume(`${ownerId} ${address}`).allowed) return true;
+    return !ownerCodes.consume(ownerId).allowed;
   }
 
   return createAuthMiddleware(async (context) => {

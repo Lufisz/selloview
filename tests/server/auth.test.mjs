@@ -424,6 +424,53 @@ test('one owner is sent at most five codes in 15 minutes, whoever asks', http, a
   assert.ok(handle.mailTransport.lastCodeFor(BOB), 'another owner has their own limit');
 });
 
+test('one address cannot use up the codes of an owner', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE, BOB] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const { messages } = handle.mailTransport;
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+
+  for (let minute = 0; minute < 3; minute += 1) {
+    for (let request = 0; request < 3; request += 1) {
+      const sent = await requestCodeFrom(handle, ALICE, '203.0.113.1');
+      assert.deepEqual(sent.json, { ok: true });
+    }
+    t.mock.timers.tick(61_000);
+  }
+  assert.equal(messages.length, 3);
+  const wrongCode = messages.at(-1).code === '00000000' ? '11111111' : '00000000';
+  for (let guess = 0; guess < 3; guess += 1) {
+    await createBrowser(handle.origin).verifyCode(ALICE, wrongCode);
+  }
+
+  await requestCodeFrom(handle, BOB, '203.0.113.1');
+  assert.ok(handle.mailTransport.lastCodeFor(BOB), 'another owner at the same address');
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  assert.equal(messages.length, 5, 'the owner still gets a code elsewhere');
+  const signedIn = await createBrowser(handle.origin).verifyCode(ALICE, messages.at(-1).code);
+  assert.equal(signedIn.status, 200);
+});
+
+test('an owner gets new codes again after 15 minutes', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const { messages } = handle.mailTransport;
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  for (let host = 1; host <= 5; host += 1) {
+    await requestCodeFrom(handle, ALICE, `203.0.113.${host}`);
+  }
+
+  t.mock.timers.tick(15 * 60_000 - 1);
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  assert.equal(messages.length, 5, 'still blocked just before');
+
+  t.mock.timers.tick(1);
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  assert.equal(messages.length, 6);
+});
+
 test('the owner limit does not tell an invited address from an unknown one', http, async (t) => {
   const environment = await createAppEnvironment(t, { invites: [ALICE] });
   const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
