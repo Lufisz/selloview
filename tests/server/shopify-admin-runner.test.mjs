@@ -270,3 +270,60 @@ test('Admin runner rejects failed/malformed/version-mismatched replies without e
     await assert.rejects(run('shop'), (error) => !error.message.includes('synthetic-secret'));
   }
 });
+
+const throttledReplies = {
+  'a GraphQL error in a normal answer': () =>
+    jsonResponse({ errors: [{ message: 'Throttled', extensions: { code: 'THROTTLED' } }] }),
+  'HTTP 429': () => jsonResponse({}, 429),
+};
+
+test('Admin runner waits and repeats only the throttled query', async () => {
+  for (const [kind, throttledReply] of Object.entries(throttledReplies)) {
+    const waits = [];
+    const sentVariables = [];
+    const run = createAdminRunner({
+      store: STORE,
+      connection: connectionStub(),
+      wait: async (delayMs) => waits.push(delayMs),
+      fetchImpl: async (url, options) => {
+        sentVariables.push(JSON.parse(options.body).variables);
+        return sentVariables.length <= 2 ? throttledReply() : jsonResponse({ data: { orders: 1 } });
+      },
+    });
+    assert.deepEqual(await run('orders', { after: 'page-7' }), { orders: 1 }, kind);
+    assert.deepEqual(sentVariables, Array(3).fill({ after: 'page-7' }), kind);
+    assert.deepEqual(waits, [1000, 2000], kind);
+  }
+});
+
+test('Admin runner gives up on a store that stays throttled', async () => {
+  const waits = [];
+  let calls = 0;
+  const run = createAdminRunner({
+    store: STORE,
+    connection: connectionStub(),
+    wait: async (delayMs) => waits.push(delayMs),
+    fetchImpl: async () => {
+      calls++;
+      return jsonResponse({}, 429);
+    },
+  });
+  await assert.rejects(run('shop'), { code: 'api_throttled' });
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000]);
+  assert.equal(calls, 5);
+});
+
+test('Admin runner does not repeat a query that failed for another reason', async () => {
+  let calls = 0;
+  const run = createAdminRunner({
+    store: STORE,
+    connection: connectionStub(),
+    wait: async () => assert.fail('waiting does not fix this'),
+    fetchImpl: async () => {
+      calls++;
+      return jsonResponse({}, 500);
+    },
+  });
+  await assert.rejects(run('shop'), { code: 'api_error' });
+  assert.equal(calls, 1);
+});

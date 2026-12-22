@@ -12,6 +12,7 @@ const SAFE_ERROR_CODES = new Set([
   'invalid_store',
   'bad_output',
   'api_error',
+  'api_throttled',
   'unknown_query',
   'bad_shape',
   'bad_amount',
