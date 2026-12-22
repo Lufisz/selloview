@@ -388,7 +388,6 @@ test(
   },
 );
 
-/** A code request from its own network address, as someone with many addresses would send it. */
 function requestCodeFrom(handle, email, address) {
   return createBrowser(handle.origin).request('/api/auth/email-otp/send-verification-otp', {
     method: 'POST',
@@ -404,7 +403,6 @@ test('one owner is sent at most five codes in 15 minutes, whoever asks', http, a
   t.mock.method(console, 'error', (line) => logged.push(line));
 
   for (let host = 1; host <= 7; host += 1) {
-    // Capitals must not count as another owner.
     const email = host % 2 === 0 ? ALICE.toUpperCase() : ALICE;
     const sent = await requestCodeFrom(handle, email, `203.0.113.${host}`);
     assert.equal(sent.status, 200);

@@ -77,15 +77,14 @@ const RATE_LIMIT_RULES = Object.freeze({
   [SIGN_OUT_PATH]: { window: RATE_LIMIT_WINDOW_SECONDS, max: 20 },
 });
 
-// Counted per owner, on top of the rules per address: someone with many addresses could otherwise
-// flood one inbox, and every new code allows CODE_ATTEMPTS more guesses.
+// Stops someone with many addresses from flooding one inbox or guessing codes.
 // ceiling: kept in memory, so a restart clears it, upgrade: SQLite if restarts become frequent
 const OWNER_CODE_LIMIT = Object.freeze({ limit: 5, windowMs: 15 * 60 * 1000 });
 
 function guardBrowserEndpoints() {
   const ownerCodes = createRateLimiter(OWNER_CODE_LIMIT);
 
-  // Addresses without an account are not counted: they get no code, and would only fill the limiter.
+  // Unknown addresses are not counted, because they would only fill the limiter.
   async function isOverOwnerLimit(context) {
     const owner = await context.context.internalAdapter.findUserByEmail(context.body.email);
     return Boolean(owner) && !ownerCodes.consume(owner.user.id).allowed;
@@ -96,9 +95,7 @@ function guardBrowserEndpoints() {
     if (!BROWSER_REACHABLE_PATHS.has(context.path)) {
       throw context.error('NOT_FOUND', { message: 'Not found' });
     }
-    // Checked here and not in auth-gateway.mjs: Better Auth has already counted the request per
-    // address, so an owner over the limit still gets exactly the answers an unknown address gets.
-    // No new code is made, so the newest one in the owner's inbox keeps working.
+    // Must run after Better Auth's own limit, or the answers would reveal who has an account.
     if (context.path === SEND_CODE_PATH && (await isOverOwnerLimit(context))) {
       logEvent('code_limit_reached');
       return context.json({ success: true });
