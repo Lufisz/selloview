@@ -103,6 +103,68 @@ test('incomplete order and inventory lists are reported, not hidden', () => {
   assert.deepEqual(attentionIds, ['orders-incomplete', 'inventory-incomplete']);
 });
 
+test('days that were not read are left out, never drawn or compared as zero', () => {
+  const orders = [
+    order(1, '2026-10-20T10:00:00Z', '10.00'), // current week
+    order(2, '2026-10-10T10:00:00Z', '4.00'), // previous week
+    order(3, '2026-10-01T10:00:00Z', '10.00'), // the oldest order that was read
+  ];
+  const capped = buildSnapshot(rawShopData(orders, [], { ordersComplete: false }), NOW);
+  const complete = buildSnapshot(rawShopData(orders), NOW);
+
+  for (const period of ['today', 'week']) {
+    assert.deepEqual(
+      capped.periods[period],
+      complete.periods[period],
+      `${period} was read in full`,
+    );
+    assert.deepEqual(capped.charts[period], complete.charts[period], `${period} was read in full`);
+  }
+  for (const period of ['month', 'days60']) {
+    const { current, previous } = capped.periods[period];
+    assert.equal(current.valueCents, 2400, 'what was read is still counted');
+    assert.deepEqual(previous, { valueCents: 0, orders: 0, averageCents: 0 });
+    assert.deepEqual(capped.charts[period].previous, []);
+    assert.equal(capped.charts[period].current[0].date, '2026-10-02');
+    assert.equal(capped.charts[period].current.at(-1).date, '2026-10-20');
+  }
+  assert.equal(complete.charts.month.previous.length, 30, 'complete data keeps every day');
+});
+
+test('a comparison is kept only when its first day was read in full', () => {
+  const previousPoints = (period, oldestDay) => {
+    const orders = [
+      order(1, '2026-10-20T10:00:00Z', '10.00'),
+      order(2, `${oldestDay}T10:00:00Z`, '4.00'),
+    ];
+    const capped = buildSnapshot(rawShopData(orders, [], { ordersComplete: false }), NOW);
+    return capped.charts[period].previous.length;
+  };
+  assert.equal(previousPoints('week', '2026-10-06'), 7);
+  assert.equal(previousPoints('week', '2026-10-07'), 0);
+  assert.equal(previousPoints('today', '2026-10-19'), 24);
+  assert.equal(previousPoints('today', '2026-10-20'), 0);
+});
+
+test('the overdue alert says which orders it covers', () => {
+  const orders = [
+    order(1, '2026-10-19T10:00:00Z', '1.00', { displayFulfillmentStatus: 'UNFULFILLED' }),
+  ];
+  const overdueText = (ordersComplete) =>
+    buildSnapshot(rawShopData(orders, [], { ordersComplete }), NOW).attention.find(
+      (item) => item.id === 'overdue',
+    ).description;
+  assert.equal(overdueText(true), 'Paid or partly paid · Last 130 days');
+  assert.equal(overdueText(false), 'Paid or partly paid · Newest orders only');
+});
+
+test('an order list that failed before the first order draws nothing', () => {
+  const { charts } = buildSnapshot(rawShopData([], [], { ordersComplete: false }), NOW);
+  for (const period of ['today', 'week', 'month', 'days60']) {
+    assert.deepEqual(charts[period], { current: [], previous: [] }, period);
+  }
+});
+
 test('30 and 60 full days compare with preceding equal-length periods at exact local-midnight boundaries', () => {
   // NOW is 2026-10-21 14:00 Stockholm.
   // 30 days: Current Sep 21..Oct 20, Previous Aug 22..Sep 20.

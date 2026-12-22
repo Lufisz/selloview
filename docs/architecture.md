@@ -100,7 +100,8 @@ Browser: `escapeHtml`, `hasOwn`, `money`, `percentChange`, `normaliseStore` (`sh
 
 | Limit | Today | Change it when |
 | --- | --- | --- |
-| Orders read per refresh (`MAX_PAGES` in `shop-data.mjs`) | 10,000; a bigger store is reported as incomplete | a store needs more: build an incremental sync that keeps orders between refreshes |
+| Orders read per refresh (`MAX_PAGES` in `shop-data.mjs`) | the newest 10,000; a bigger store is reported as incomplete, and days that were not read are left out of charts and comparisons | a store needs more: build an incremental sync that keeps orders between refreshes |
+| Waiting for a throttled query (`THROTTLE_WAITS_MS`, `admin-runner.mjs`) | 15 s per query, with no limit for a whole refresh | `api_throttled` shows up in the log, or refreshes take over 5 minutes: follow the restore rate in Shopify's reply |
 | Refreshes at once (`MAX_CONCURRENT_REFRESHES`, `workspace-runtimes.mjs`) | 2, about 60 stores kept fresh at 4 s a refresh | stores turn stale while the server is otherwise idle: raise it |
 | Screens polling (`DISPLAY_POLL_SECONDS`, `screen-routes.mjs`) | about 1,000 screens at 10 s, 100 requests a second | raise the pace value (every screen follows within one poll), then answer unchanged boards from a cache |
 | Stores held in memory (`workspace-runtimes.mjs`) | about 20 KB each plus a logo up to 1 MiB | thousands of stores are linked: evict idle ones |
