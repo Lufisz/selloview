@@ -6,6 +6,7 @@ import {
   MAX_PAGES,
   validateStore,
 } from '../../server/shopify/shop-data.mjs';
+import { createAdminRunner } from '../../server/shopify/admin-runner.mjs';
 import { buildSnapshot } from '../../server/metrics.mjs';
 
 // Deliberately synthetic fixtures, never exported store data.
@@ -172,4 +173,45 @@ test('the fetched history covers the longest comparison period', async () => {
   ]);
   // buildSnapshot refuses a window shorter than 2 x 60 days, so this fails if HISTORY_DAYS shrinks.
   assert.doesNotThrow(() => buildSnapshot(data, NOW));
+});
+
+test('a store above the order cap keeps its newest orders', async () => {
+  const pageSize = 100;
+  const total = MAX_PAGES * pageSize + 500;
+  const minutesApart = 15; // 10,500 orders over about 109 days
+  const oldestFirst = Array.from({ length: total }, (_, index) => {
+    const ageMs = (total - index) * minutesApart * 60_000;
+    return order(index + 1, new Date(NOW.getTime() - ageMs).toISOString(), '1.00');
+  });
+  const newestFirst = [...oldestFirst].reverse();
+
+  // Sorts as Shopify does: oldest first unless the query asks for the reverse.
+  function answer({ query, variables }) {
+    if (query.includes('DashboardShop')) return { shop: SHOP };
+    if (query.includes('DashboardInventory')) {
+      return { productVariants: { nodes: [], pageInfo: LAST_PAGE } };
+    }
+    const sorted = query.includes('reverse: true') ? newestFirst : oldestFirst;
+    const start = Number(variables.after ?? 0);
+    const end = start + pageSize;
+    return {
+      orders: {
+        nodes: sorted.slice(start, end),
+        pageInfo: { hasNextPage: end < total, endCursor: String(end) },
+      },
+    };
+  }
+
+  const run = createAdminRunner({
+    store: SHOP.myshopifyDomain,
+    connection: { getAccessToken: async () => 'synthetic-access-token' },
+    fetchImpl: async (url, options) =>
+      new Response(JSON.stringify({ data: answer(JSON.parse(options.body)) })),
+  });
+  const data = await fetchShopData(run, NOW);
+  const snapshot = buildSnapshot(data, NOW);
+
+  assert.equal(data.ordersComplete, false, 'the cap is still reported');
+  assert.equal(snapshot.recentOrders[0].number, `#${total}`);
+  assert.ok(snapshot.periods.today.current.orders > 0, 'today is never cut off');
 });
