@@ -19,6 +19,7 @@ import {
 const http = { skip: (await curlAvailable()) ? false : 'curl is not installed' };
 
 const ALICE = 'alice@example.test';
+const BOB = 'bob@example.test';
 const STRANGER = 'stranger@example.test';
 
 function countRows(database, table) {
@@ -387,3 +388,68 @@ test(
     for (const send of pendingSends) send.finish();
   },
 );
+
+/** A code request from its own network address, as someone with many addresses would send it. */
+function requestCodeFrom(handle, email, address) {
+  return createBrowser(handle.origin).request('/api/auth/email-otp/send-verification-otp', {
+    method: 'POST',
+    body: { email, type: 'sign-in' },
+    headers: { 'x-test-client-ip': address },
+  });
+}
+
+test('one owner is sent at most five codes in 15 minutes, whoever asks', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE, BOB] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const logged = [];
+  t.mock.method(console, 'error', (line) => logged.push(line));
+
+  for (let host = 1; host <= 7; host += 1) {
+    // Capitals must not count as another owner.
+    const email = host % 2 === 0 ? ALICE.toUpperCase() : ALICE;
+    const sent = await requestCodeFrom(handle, email, `203.0.113.${host}`);
+    assert.equal(sent.status, 200);
+    assert.deepEqual(sent.json, { ok: true });
+  }
+
+  assert.equal(handle.mailTransport.messages.length, 5);
+  assert.deepEqual(
+    logged.map((line) => JSON.parse(line).event),
+    ['code_limit_reached', 'code_limit_reached'],
+  );
+  assert.equal(logged.join().toLowerCase().includes(ALICE), false, 'no address in the log');
+
+  const newestCode = handle.mailTransport.messages.at(-1).code;
+  const signedIn = await createBrowser(handle.origin).verifyCode(ALICE, newestCode);
+  assert.equal(signedIn.status, 200, 'the newest emailed code still works');
+
+  await requestCodeFrom(handle, BOB, '203.0.113.1');
+  assert.ok(handle.mailTransport.lastCodeFor(BOB), 'another owner has their own limit');
+});
+
+test('the owner limit does not tell an invited address from an unknown one', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  t.mock.method(console, 'error', () => {});
+  for (let host = 1; host <= 5; host += 1) {
+    await requestCodeFrom(handle, ALICE, `203.0.113.${host}`);
+  }
+
+  async function answersFor(email, address) {
+    const answers = [];
+    for (let request = 0; request < 4; request += 1) {
+      const { status, json } = await requestCodeFrom(handle, email, address);
+      answers.push({ status, json });
+    }
+    return answers;
+  }
+  const invited = await answersFor(ALICE, '198.51.100.1');
+  const unknown = await answersFor(STRANGER, '198.51.100.2');
+
+  assert.deepEqual(invited, unknown);
+  assert.deepEqual(
+    invited.map((answer) => answer.status),
+    [200, 200, 200, 429],
+    'the limit per address still answers first',
+  );
+});

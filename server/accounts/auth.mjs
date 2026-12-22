@@ -7,6 +7,7 @@
 import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins';
+import { createRateLimiter } from '../http/rate-limiter.mjs';
 import { logEvent } from '../log.mjs';
 import { closedRegistration } from './registration.mjs';
 
@@ -88,11 +89,32 @@ const RATE_LIMIT_RULES = Object.freeze({
   [SIGN_OUT_PATH]: { window: RATE_LIMIT_WINDOW_SECONDS, max: 20 },
 });
 
-function restrictBrowserEndpoints() {
+// Counted per owner, on top of the rules per address: someone with many addresses could otherwise
+// flood one inbox, and every new code allows CODE_ATTEMPTS more guesses.
+// ceiling: kept in memory, so a restart clears it, upgrade: SQLite if restarts become frequent
+const OWNER_CODE_LIMIT = Object.freeze({ limit: 5, windowMs: 15 * 60 * 1000 });
+
+function guardBrowserEndpoints() {
+  const ownerCodes = createRateLimiter(OWNER_CODE_LIMIT);
+
+  // Addresses without an account are not counted: they get no code, and would only fill the limiter.
+  async function isOverOwnerLimit(context) {
+    const owner = await context.context.internalAdapter.findUserByEmail(context.body.email);
+    return Boolean(owner) && !ownerCodes.consume(owner.user.id).allowed;
+  }
+
   return createAuthMiddleware(async (context) => {
     if (!context.request) return;
-    if (BROWSER_REACHABLE_PATHS.has(context.path)) return;
-    throw context.error('NOT_FOUND', { message: 'Not found' });
+    if (!BROWSER_REACHABLE_PATHS.has(context.path)) {
+      throw context.error('NOT_FOUND', { message: 'Not found' });
+    }
+    // Checked here and not in auth-gateway.mjs: Better Auth has already counted the request per
+    // address, so an owner over the limit still gets exactly the answers an unknown address gets.
+    // No new code is made, so the newest one in the owner's inbox keeps working.
+    if (context.path === SEND_CODE_PATH && (await isOverOwnerLimit(context))) {
+      logEvent('code_limit_reached');
+      return context.json({ success: true });
+    }
   });
 }
 
@@ -160,7 +182,7 @@ export function createAuthOptions({
         },
       },
     },
-    hooks: { before: restrictBrowserEndpoints() },
+    hooks: { before: guardBrowserEndpoints() },
     plugins: [
       emailOTP({
         disableSignUp: !registration.enabled,
