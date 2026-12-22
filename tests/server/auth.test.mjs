@@ -452,6 +452,26 @@ test('one address cannot use up the codes of an owner', http, async (t) => {
   assert.equal(signedIn.status, 200);
 });
 
+test('one address cannot get more codes by waiting for a reset', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const { messages } = handle.mailTransport;
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const askAsStranger = () => requestCodeFrom(handle, ALICE, '203.0.113.1');
+
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  t.mock.timers.tick(61_000);
+  await askAsStranger();
+  t.mock.timers.tick(14 * 60_000);
+  const sentBefore = messages.length;
+  for (let minute = 0; minute < 3; minute += 1) {
+    for (let request = 0; request < 3; request += 1) await askAsStranger();
+    t.mock.timers.tick(61_000);
+  }
+  assert.equal(messages.length - sentBefore, 3);
+});
+
 test('an owner gets new codes again after 15 minutes', http, async (t) => {
   const environment = await createAppEnvironment(t, { invites: [ALICE] });
   const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });

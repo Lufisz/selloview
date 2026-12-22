@@ -2,7 +2,6 @@
 import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins';
-import { createRateLimiter } from '../http/rate-limiter.mjs';
 import { logEvent } from '../log.mjs';
 import { closedRegistration } from './registration.mjs';
 
@@ -84,22 +83,32 @@ const CODES_PER_OWNER = 5;
 // Lower, so one address cannot use up all codes and lock the owner out.
 const CODES_PER_OWNER_AND_ADDRESS = 3;
 
-function guardBrowserEndpoints() {
-  const ownerCodes = createRateLimiter({ limit: CODES_PER_OWNER, windowMs: CODE_LIMIT_WINDOW_MS });
-  const addressCodes = createRateLimiter({
-    limit: CODES_PER_OWNER_AND_ADDRESS,
-    windowMs: CODE_LIMIT_WINDOW_MS,
-  });
+function createOwnerCodeLimit() {
+  const windows = new Map();
 
-  // Counts only what is sent to a real owner, so strangers cannot fill the limiters.
+  /** Counts one code for this owner and address. False when no more may be sent. */
+  return function allowCode(ownerId, address) {
+    const now = Date.now();
+    let window = windows.get(ownerId);
+    if (!window || window.endsAt <= now) {
+      window = { endsAt: now + CODE_LIMIT_WINDOW_MS, addresses: [] };
+      windows.set(ownerId, window);
+    }
+    const codesForAddress = window.addresses.filter((other) => other === address).length;
+    if (window.addresses.length >= CODES_PER_OWNER) return false;
+    if (codesForAddress >= CODES_PER_OWNER_AND_ADDRESS) return false;
+    window.addresses.push(address);
+    return true;
+  };
+}
+
+function guardBrowserEndpoints() {
+  const allowCode = createOwnerCodeLimit();
+
   async function isOverOwnerLimit(context) {
     const owner = await context.context.internalAdapter.findUserByEmail(context.body.email);
     if (!owner) return false;
-    const ownerId = owner.user.id;
-    if (!ownerCodes.peek(ownerId).allowed) return true;
-    const address = context.request.headers.get(CLIENT_IP_HEADER);
-    if (!addressCodes.consume(`${ownerId} ${address}`).allowed) return true;
-    return !ownerCodes.consume(ownerId).allowed;
+    return !allowCode(owner.user.id, context.request.headers.get(CLIENT_IP_HEADER));
   }
 
   return createAuthMiddleware(async (context) => {
