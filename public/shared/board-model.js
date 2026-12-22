@@ -107,12 +107,16 @@ function buildOrderRow(order, { currency, timeZone, storeDomain, compact }) {
   return [numberCell, placedCell, paymentCell, fulfillmentCell, valueCell];
 }
 
+function ordersScope({ ordersComplete, historyDays }) {
+  return ordersComplete ? `Last ${historyDays} days` : 'Newest orders only';
+}
+
 function buildOrders(snapshot, compact) {
   const { currency, timeZone } = snapshot.shop;
   const storeDomain = normaliseStore(snapshot.shop.domain) ?? '';
   return {
     title: 'Latest orders',
-    note: `Last ${snapshot.coverage.historyDays} days`,
+    note: ordersScope(snapshot.coverage),
     emptyText: 'No non-cancelled, non-test orders in the available history.',
     columns: buildOrderColumns(compact),
     rows: snapshot.recentOrders.map((order) =>
@@ -180,7 +184,7 @@ function buildMetrics(snapshot, selected) {
     {
       label: 'To fulfill',
       value: String(count),
-      note: `${overdueCount} over 24h · Last ${snapshot.coverage.historyDays} days`,
+      note: `${overdueCount} over 24h · ${ordersScope(snapshot.coverage)}`,
     },
   ];
 }
