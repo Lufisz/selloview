@@ -83,6 +83,10 @@ jobs:
             sleep 1
           done
           python tests/qa/browser_qa.py
+      - name: Run the browser QA against the app
+        env:
+          QA_OUTPUT: ${{ runner.temp }}/browser-qa
+        run: python tests/qa/app_qa.py
       - name: Keep the screenshots and server log of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
