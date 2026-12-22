@@ -197,3 +197,30 @@ test('a shop cache refuses data from a different shop and keeps no snapshot', as
   assert.equal(cache.sync().errorCode, 'bad_domain');
   assert.equal(cache.snapshot, null);
 });
+
+test('refreshes count as failing after five failures in a row, until one works', async () => {
+  let shouldFail = true;
+  const cache = createSnapshotCache({
+    fetchSnapshot: async () => {
+      if (shouldFail) throw failingWith('api_error');
+      return {};
+    },
+  });
+  async function failTimes(count) {
+    shouldFail = true;
+    for (let failure = 0; failure < count; failure += 1) await cache.refresh();
+  }
+
+  await failTimes(4);
+  assert.equal(cache.isFailing(), false);
+  await failTimes(1);
+  assert.equal(cache.isFailing(), true);
+
+  shouldFail = false;
+  await cache.refresh();
+  assert.equal(cache.isFailing(), false, 'one good refresh ends it');
+
+  await failTimes(5);
+  cache.clear();
+  assert.equal(cache.isFailing(), false, 'a new connection starts fresh');
+});
