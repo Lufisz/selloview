@@ -197,7 +197,7 @@ sudo -u selloview node --env-file=/etc/selloview/selloview.env scripts/admin.mjs
 sudo systemctl start selloview
 ```
 
-Then check `/healthz`, your workspace and one TV.
+Then check `/healthz`, `/healthz/figures`, your workspace and one TV.
 
 The server refuses to start on a database from a different schema version until you run `migrate`.
 Paired TVs notice the new version on their next poll and reload themselves. A screen already on this
