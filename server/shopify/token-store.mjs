@@ -11,15 +11,8 @@ import {
 } from '../private-files.mjs';
 
 /**
- * Encrypted, restart-persistent storage for the ONE offline Shopify grant of this instance.
- *
- * The file holds a small JSON envelope. The grant inside is encrypted with AES-256-GCM using a
- * random IV; the app client id and store are authenticated (but not secret) additional data, so a
- * file copied from another app or store fails to decrypt instead of being trusted.
- *
- * Epochs make disconnect race-safe: every `remove()` and `replace()` starts a new epoch, and a
- * write that was prepared under an older epoch is refused. A refresh that finishes after the owner
- * disconnected therefore cannot bring the deleted credentials back.
+ * One workspace's encrypted Shopify grant. Every `remove()` and `replace()` starts a new epoch, and
+ * a write from an older one is refused, so a late refresh cannot bring deleted credentials back.
  */
 
 const ENVELOPE_FORMAT = 'metrictv-shopify-token-store';
@@ -64,10 +57,7 @@ function isToken(value) {
   return typeof value === 'string' && value.length <= MAX_TOKEN_LENGTH && TOKEN_PATTERN.test(value);
 }
 
-/**
- * Validate a decrypted or about-to-be-saved grant and return a clean copy.
- * Throws ShopifyError('invalid_grant') for anything unexpected.
- */
+/** Returns a clean copy; throws 'invalid_grant' for anything unexpected. */
 function validateGrant(grant, { clientId, store, savedAtLimit } = {}) {
   if (!isPlainObject(grant)) throw new ShopifyError('invalid_grant');
   if (grant.shop !== store || grant.clientId !== clientId) throw new ShopifyError('invalid_grant');
@@ -100,8 +90,7 @@ function validateGrant(grant, { clientId, store, savedAtLimit } = {}) {
   };
 }
 
-// `workspaceId` binds a file to one workspace, so a copy placed under another workspace's name
-// fails to decrypt. The app always sets it; without it the layout simply has no workspace line.
+// `workspaceId` binds the file to one workspace, so a copy under another name fails to decrypt.
 function associatedData(clientId, store, workspaceId) {
   const base = `${ENVELOPE_FORMAT}/v${ENVELOPE_VERSION}\nclient:${clientId}\nstore:${store}`;
   return Buffer.from(workspaceId === undefined ? base : `${base}\nworkspace:${workspaceId}`);
@@ -155,10 +144,7 @@ function decryptGrant(envelope, { key, clientId, store, workspaceId }) {
   }
 }
 
-/**
- * Create the store for one fixed app client and store.
- * `key` must be a 32 byte Buffer. No I/O happens until a method is called.
- */
+/** `key` must be a 32 byte Buffer. No I/O happens until a method is called. */
 export function createTokenStore({ filePath, key, clientId, store, workspaceId }) {
   if (!isCleanAbsolutePath(filePath)) throw new ShopifyError('token_store');
   if (!Buffer.isBuffer(key) || key.length !== 32) throw new ShopifyError('token_store');
@@ -265,8 +251,7 @@ export function createTokenStore({ filePath, key, clientId, store, workspaceId }
     return await enqueue(async () => {
       if (expectedEpoch !== epoch) throw new ShopifyError('stale_write');
       await writeAtomically(encryptGrant(clean, { key, clientId, store, workspaceId }));
-      // Removal can invalidate the lineage while an awaited fsync/rename is in progress.
-      // The queued removal cleans the disk; this write must not be published back to memory.
+      // A removal during the write wins: this grant must not return to memory.
       if (expectedEpoch !== epoch) throw new ShopifyError('stale_write');
       if (startsNewLineage) epoch += 1;
       return epoch;
@@ -305,10 +290,7 @@ export function createTokenStore({ filePath, key, clientId, store, workspaceId }
       return saveUnderEpoch(grant, expectedEpoch, { startsNewLineage: true });
     },
 
-    /**
-     * Delete local credentials. The epoch changes immediately (before the delete is queued) so
-     * anything already in flight can no longer save. Only our own file format is deleted.
-     */
+    /** The epoch changes at once, so nothing in flight can save. */
     remove() {
       epoch += 1;
       return enqueue(async () => {
@@ -322,11 +304,7 @@ export function createTokenStore({ filePath, key, clientId, store, workspaceId }
   };
 }
 
-/**
- * The store of one workspace, from a ready Shopify config. This is the one place that decides where
- * a workspace's grant lives, so the server and the operator command cannot disagree about it. Only
- * ids shaped like ours become file names.
- */
+/** The one place that decides where a workspace's grant lives. */
 export function createWorkspaceTokenStore(shopifyConfig, workspaceId) {
   if (!WORKSPACE_ID_PATTERN.test(workspaceId)) throw new Error('invalid workspace id');
   return createTokenStore({

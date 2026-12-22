@@ -1,5 +1,4 @@
-// The request helper both the owner page and the TV page use. A fake fetch stands in for the
-// network: nothing leaves this process.
+// A fake fetch stands in for the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sendRequest } from '../../public/shared/api-client.js';

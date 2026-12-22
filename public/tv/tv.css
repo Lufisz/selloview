@@ -1,5 +1,4 @@
-/* The TV page at /tv: pairing screen and the fixed full-screen stage. Loaded after
-   shared/styles.css and shared/board.css. */
+/* The TV page at /tv. Loaded after shared/styles.css and shared/board.css. */
 .tv-notice {
   background: var(--amber-soft);
   border: 1px solid #ead8bb;
@@ -46,9 +45,7 @@
 .board-tv .metric-comparison {
   line-height: 1.5;
 }
-/* The TV page is a fixed stage: the whole board fits one screen and nothing scrolls.
-   Sizes follow the screen height (vh), so the same layout holds at 720p, 1080p and 4K.
-   Plain vh values instead of clamp() keep older TV browsers on the same layout. */
+/* The whole board fits one screen and nothing scrolls. Older TVs lack clamp(), hence vh. */
 html.tv-fit,
 .tv-fit body {
   height: 100%;
@@ -70,8 +67,7 @@ html.tv-fit,
 .tv-fit .tv-topbar .brand {
   font-size: 2.2vh;
 }
-/* Pairing and connecting cards: centred in the space under the top bar and sized by the screen,
-   so the whole card fits whatever resolution or zoom the TV browser reports. */
+/* Sized by the screen, so the whole card fits at any resolution or zoom. */
 .tv-fit .tv-card {
   align-self: center;
   box-sizing: border-box;
@@ -147,8 +143,7 @@ html.tv-fit,
 .tv-fit .board-tv .board-heading p {
   font-size: 1.5vh;
 }
-/* The store logo replaces the name at the same height. Logos are usually drawn for a light
-   page, so the dark theme shows them as a white silhouette; a dark logo would vanish otherwise. */
+/* The dark theme shows the logo as a white silhouette, because a dark logo would vanish. */
 .tv-fit .board-tv .board-logo-title {
   line-height: 0;
 }
@@ -223,10 +218,7 @@ html.tv-fit,
   overflow: hidden;
   padding: 2.4vh 0 1.4vh 2vw;
 }
-/* Each part gets its natural shape: the chart is wide and short, so it takes the left with the
-   alerts as a row beneath it; latest orders are a tall list, so they take the full right side.
-   Columns are fractions of the width and text is sized by height, so a 16:9 screen keeps the
-   same proportions at any resolution. */
+/* The wide chart takes the left with the alerts beneath it; the tall order list takes the right. */
 .tv-fit .board-tv .board-main.with-orders {
   grid-template-areas:
     'chart orders'

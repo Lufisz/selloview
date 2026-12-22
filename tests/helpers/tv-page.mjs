@@ -1,6 +1,5 @@
-// Runs the real TV page controller (public/tv/tv.js) in a child process against a fake page,
-// SYNTHETIC server answers and an older-browser API surface (no Object.hasOwn, replaceAll or
-// AbortSignal.timeout). Time is a script: the page's own timers do not run until a test asks.
+// Runs the real TV controller in a child process on an older-browser API surface.
+// The page's timers run only when a test asks.
 import { execFileSync } from 'node:child_process';
 
 const CONTROLLER_URL = new URL('../../public/tv/tv.js', import.meta.url).href;

@@ -1,5 +1,4 @@
-// Shopify connection settings: loading and validation, and a real server process that refuses
-// partial settings and starts with complete ones. Data here is SYNTHETIC and labelled as such.
+// Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

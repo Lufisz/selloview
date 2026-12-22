@@ -1,5 +1,4 @@
-// Validation of a server snapshot before any renderer may use it. Pure functions, no fetching,
-// no built-ins newer than ES2019: the paired TV imports this module.
+// The TV loads this module: no built-ins newer than ES2019.
 import { normaliseStore } from './format.js';
 import { PERIODS } from './periods.js';
 

@@ -1,9 +1,4 @@
-// Better Auth configured as an email-code, single-purpose login: invite-only by default, with
-// capacity-capped self-service registration only when the operator opts in.
-//
-// Better Auth owns users, sessions, one-time codes and rate limits. This file only narrows it:
-// no public sign-up, no password/social/linking/email-change features, and a short allowlist of
-// the endpoints a browser may reach.
+// Better Auth narrowed to email-code sign-in: invite-only unless the operator opens registration.
 import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins';
@@ -17,12 +12,10 @@ export const SIGN_OUT_PATH = '/sign-out';
 // Set by this server from the socket (or a configured trusted proxy header), never by browsers.
 export const CLIENT_IP_HEADER = 'x-selloview-client-ip';
 
-// Paths a browser-originated request may reach inside Better Auth (/get-session is used only by
-// this server's own session lookup, never forwarded from the network).
+// /get-session is used only by this server's own session lookup, never forwarded from a browser.
 const BROWSER_REACHABLE_PATHS = new Set([SEND_CODE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH]);
 
-// Defence in depth behind the allowlist above: endpoints that would create accounts, link
-// identities, change emails or manage other sessions stay off even if the allowlist regresses.
+// These stay off even if the allowlist above regresses.
 const DISABLED_PATHS = Object.freeze([
   '/sign-up/email',
   '/sign-in/email',
@@ -58,13 +51,8 @@ const DISABLED_PATHS = Object.freeze([
   '/forget-password/email-otp',
 ]);
 
-// A code is emailed after the reply is sent. Waiting for the provider would make a request for an
-// invited address slower than one for any other address, and answer it with an error while the
-// provider fails, which tells a stranger who is invited. A failed send is logged instead, with its
-// error code and never the address or the code.
-// ceiling: sends are not queued; the rate limit (3 requests a minute per visitor) and the
-// transport's 8 s timeout bound how many are in flight,
-// upgrade: queue them if an outage piles them up
+// Sent after the reply, because a slower or failing answer would tell a stranger who is invited.
+// ceiling: sends are not queued, upgrade: queue them if an outage piles them up
 async function deliverCode(mailTransport, recipient, code) {
   try {
     await mailTransport.sendSignInCode({ recipient, code });
@@ -76,7 +64,7 @@ async function deliverCode(mailTransport, recipient, code) {
   }
 }
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = 8;
 const CODE_LIFETIME_SECONDS = 5 * 60;
 const CODE_ATTEMPTS = 3;
 const SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
@@ -88,24 +76,55 @@ const RATE_LIMIT_RULES = Object.freeze({
   [SIGN_OUT_PATH]: { window: RATE_LIMIT_WINDOW_SECONDS, max: 20 },
 });
 
-function restrictBrowserEndpoints() {
+// Stops someone with many addresses from flooding one inbox or guessing codes.
+// ceiling: kept in memory, so a restart clears it, upgrade: SQLite if restarts become frequent
+const CODE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const CODES_PER_OWNER = 5;
+// Lower, so one address cannot use up all codes and lock the owner out.
+const CODES_PER_OWNER_AND_ADDRESS = 3;
+
+function createOwnerCodeLimit() {
+  const windows = new Map();
+
+  /** Counts one code for this owner and address. False when no more may be sent. */
+  return function allowCode(ownerId, address) {
+    const now = Date.now();
+    let window = windows.get(ownerId);
+    if (!window || window.endsAt <= now) {
+      window = { endsAt: now + CODE_LIMIT_WINDOW_MS, addresses: [] };
+      windows.set(ownerId, window);
+    }
+    const codesForAddress = window.addresses.filter((other) => other === address).length;
+    if (window.addresses.length >= CODES_PER_OWNER) return false;
+    if (codesForAddress >= CODES_PER_OWNER_AND_ADDRESS) return false;
+    window.addresses.push(address);
+    return true;
+  };
+}
+
+function guardBrowserEndpoints() {
+  const allowCode = createOwnerCodeLimit();
+
+  async function isOverOwnerLimit(context) {
+    const owner = await context.context.internalAdapter.findUserByEmail(context.body.email);
+    if (!owner) return false;
+    return !allowCode(owner.user.id, context.request.headers.get(CLIENT_IP_HEADER));
+  }
+
   return createAuthMiddleware(async (context) => {
     if (!context.request) return;
-    if (BROWSER_REACHABLE_PATHS.has(context.path)) return;
-    throw context.error('NOT_FOUND', { message: 'Not found' });
+    if (!BROWSER_REACHABLE_PATHS.has(context.path)) {
+      throw context.error('NOT_FOUND', { message: 'Not found' });
+    }
+    // Must run after Better Auth's own limit, or the answers would reveal who has an account.
+    if (context.path === SEND_CODE_PATH && (await isOverOwnerLimit(context))) {
+      logEvent('code_limit_reached');
+      return context.json({ success: true });
+    }
   });
 }
 
-/**
- * @param {object} options
- * @param {import('node:sqlite').DatabaseSync} options.database
- * @param {string} options.secret  Operator-provided, at least 32 characters.
- * @param {string} options.origin  Exact public origin, e.g. https://selloview.example.com.
- * @param {{sendSignInCode: Function}} options.mailTransport
- * @param {boolean} [options.allowUserCreation]  True only for the operator invite command.
- * @param {import('./registration.mjs').closedRegistration} [options.registration]
- *   Opt-in self-service policy; the default admits nobody but invited emails.
- */
+/** `allowUserCreation` is true only for the operator's invite command. */
 export function createAuthOptions({
   database,
   secret,
@@ -141,8 +160,7 @@ export function createAuthOptions({
       disableOriginCheck: false,
       disableCSRFCheck: false,
       useSecureCookies: isHttps,
-      // Not renamed with the rest of "beta": it is in every owner's browser as the session cookie
-      // name, so changing it would sign everybody out.
+      // Keeps its old name: renaming the session cookie would sign everybody out.
       cookiePrefix: 'metrictv_beta',
       defaultCookieAttributes: { httpOnly: true, sameSite: 'strict', secure: isHttps },
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
@@ -150,8 +168,7 @@ export function createAuthOptions({
     databaseHooks: {
       user: {
         create: {
-          // Accounts exist because an operator invited that exact email, or, only when the
-          // operator opted in, because an emailed code proved the address and room is left.
+          // Only an invited address, or a verified one while registration is open and has room.
           before: async (user) => {
             if (allowUserCreation) return undefined;
             const isVerified = user.emailVerified === true;
@@ -160,7 +177,7 @@ export function createAuthOptions({
         },
       },
     },
-    hooks: { before: restrictBrowserEndpoints() },
+    hooks: { before: guardBrowserEndpoints() },
     plugins: [
       emailOTP({
         disableSignUp: !registration.enabled,
@@ -182,10 +199,7 @@ export function createAuth(options) {
   return betterAuth(createAuthOptions(options));
 }
 
-/**
- * Deletes what can no longer be used: expired sessions and sign-in codes, and rate-limit rows
- * older than their window (Better Auth starts a fresh count for those anyway).
- */
+/** Deletes expired sessions and sign-in codes, and rate-limit rows older than their window. */
 export function purgeExpiredSignInRows(database, nowMs = Date.now()) {
   // Better Auth stores expiry times as ISO text, which sorts like the instants it names.
   const nowIso = new Date(nowMs).toISOString();

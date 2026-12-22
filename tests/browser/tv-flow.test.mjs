@@ -1,6 +1,4 @@
-// What an unattended TV does over time: pairing, polling, losing the connection and being sent
-// away. The real controller runs against SYNTHETIC server answers; each tick is one of the page's
-// own timers firing.
+// Runs the real controller; each tick is one of the page's own timers firing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { syntheticDisplay, syntheticSnapshot } from '../helpers/synthetic-snapshot.mjs';

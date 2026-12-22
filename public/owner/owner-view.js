@@ -46,9 +46,9 @@ function emailStepHtml({ email, message, tone, registering = false }) {
 
 function codeStepHtml({ email, message, tone }) {
   return `<form class="stacked-form" data-form="verify-code" novalidate>
-    <p class="field-hint">If ${escapeHtml(email)} can sign in here, a code is on its way. Enter the 6-digit code from the email. It works once and expires in 5 minutes. Nothing after a few minutes? Check your spam folder, then request a new code.</p>
+    <p class="field-hint">If ${escapeHtml(email)} can sign in here, a code is on its way. Enter the 8-digit code from the newest email. It works once and expires in 5 minutes. Nothing after a few minutes? Check your spam folder, then request a new code. After several requests, wait 15 minutes.</p>
     <label for="owner-code">Sign-in code</label>
-    <input id="owner-code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]*" maxlength="8" required>
+    <input id="owner-code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]*" maxlength="10" required>
     ${messageHtml(message, tone)}
     <button class="button primary full-width" type="submit">Sign in</button>
     ${actionButton({ action: 'change-email', label: 'Use a different email' })}
@@ -181,9 +181,7 @@ function pairFormHtml(draft) {
 function screensSectionHtml(state) {
   const { screens, userChoices } = state;
   const pairedCount = screens.status === 'ready' ? screens.items.length : 0;
-  // With nothing paired the form is the main task; once a screen exists it folds away
-  // unless the owner opened it or a message about it needs to be seen.
-  // A pairing error must be seen next to the fields it is about, so it opens the form.
+  // The form folds away once a screen is paired, unless a message in it needs to be seen.
   const hasPairError = state.pairTone === 'error' && Boolean(state.pairMessage);
   const open = detailsOpenAttribute(userChoices, 'add-screen', {
     fallback: pairedCount === 0,

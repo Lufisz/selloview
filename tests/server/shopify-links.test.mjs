@@ -1,5 +1,4 @@
-// Store links, one-use OAuth attempts and the schema 3 migration that adds their tables.
-// Data here is SYNTHETIC and labelled as such.
+// Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

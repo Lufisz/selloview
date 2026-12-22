@@ -1,5 +1,4 @@
-// The product pages share one header and content rail. These checks keep page-specific
-// stylesheets from quietly reintroducing their own header sizes or gutters.
+// Page stylesheets must not bring back their own header sizes or gutters.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

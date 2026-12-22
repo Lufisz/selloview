@@ -1,5 +1,3 @@
-// Removing an owner: deleting an invited address together with everything it owned, so the address
-// is uninvited again. Tested through the function and through scripts/admin.mjs as a real process.
 // Accounts, database and grant files are real; only Shopify's answers are synthetic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,10 +33,7 @@ function idsOf(database, email) {
     .get(email);
 }
 
-/**
- * Every row, in any table, that still points at the user or the workspace. The tables come from the
- * schema, so one added later is checked too.
- */
+/** The tables come from the schema, so one added later is checked too. */
 function rowsPointingAt(database, { userId, workspaceId }) {
   const idByTable = new Map([
     ['user', userId],

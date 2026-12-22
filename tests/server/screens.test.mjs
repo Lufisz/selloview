@@ -1,7 +1,4 @@
-// TV pairing and display sessions over real HTTP (curl) against real SQLite files. Owners sign in
-// through the real Better Auth flow with the synthetic in-memory mail transport; the TV clients
-// are separate cookie jars. Direct database writes are used only to age rows (expiry) or to set
-// up a clearly labelled fixture (capacity limits).
+// Real HTTP and SQLite. Direct database writes only age rows or fill a limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoHandler } from '../../server/demo.mjs';

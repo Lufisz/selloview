@@ -1,13 +1,5 @@
-// Workspace-scoped Shopify connection: what a workspace may see of its store, and how it leaves.
-//
-// One shared official-SDK client; one encrypted grant file, grant manager and snapshot cache per
-// linked workspace (workspace-runtimes.mjs); one flow that connects a store (connect-flow.mjs).
-// Everything that touches a store starts from a workspace the server derived from a verified owner
-// session or display session. A shop name in a request is never enough.
-//
-// The configuration (SELLOVIEW_SHOPIFY_*) restricts which owner and which exact store may be linked;
-// the data model stays workspace-bound so lifting that restriction later does not change any
-// isolation rule.
+// Every store access starts from the workspace of a verified session, never from a shop name in a
+// request. SELLOVIEW_SHOPIFY_* limits which owner and store may be linked.
 import { createConnectFlow } from './connect-flow.mjs';
 import { createShopifyFetch } from './http.mjs';
 import { createShopifySdk } from './sdk.mjs';
@@ -26,12 +18,6 @@ const UPSTREAM_TIMEOUT_MS = 10_000;
 const MAX_TOKEN_RESPONSE_BYTES = 64 * 1024;
 const STATES_THAT_MAY_CONNECT = new Set(['not_connected', 'connected', 'reconnect_required']);
 
-/**
- * @param {object} options
- * @param {import('node:sqlite').DatabaseSync} options.database
- * @param {{status: string}} options.config  From loadShopifyConfig.
- * @param {string} options.origin  Exact public origin.
- */
 export function createShopifyService({
   database,
   config,
@@ -85,11 +71,7 @@ export function createShopifyService({
     now,
   });
 
-  /**
-   * The single decision about what a workspace may see. Returns { state, runtime? }. A runtime is
-   * returned only for a workspace that is linked to the configured store, belongs to the allowed
-   * owner, and still holds a usable grant.
-   */
+  /** The single decision about what a workspace may see: { state, runtime? }. */
   async function resolve(workspaceId, ownerEmail) {
     if (!isReady) return { state: 'setup_required' };
     if (!isAllowedOwner(ownerEmail)) return { state: 'owner_not_allowed' };

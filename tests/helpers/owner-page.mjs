@@ -1,7 +1,5 @@
-// Runs the real owner page controller (public/owner/owner.js) in a child process against a fake page
-// and SYNTHETIC server answers, then plays a script of what the owner does. No browser is available
-// here, so this catches wiring and state mistakes; it does not replace looking at the page.
-// Time is a script too: the page's own timers do not run until an action says "tick".
+// Runs the real owner page controller in a child process against a fake page and synthetic answers.
+// The page's timers run only when an action says "tick".
 import { execFileSync } from 'node:child_process';
 
 const CONTROLLER_URL = new URL('../../public/owner/owner.js', import.meta.url).href;

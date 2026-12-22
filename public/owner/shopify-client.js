@@ -1,6 +1,4 @@
-// Browser API for the owner's Shopify connection on the owner page. Same-origin requests only.
-// Authorization is entirely server-side: the page never sees a token, a secret or a grant; the only
-// secret it holds is the short-lived CSRF token from the session endpoint, in memory.
+// The page never sees a token, a secret or a grant, only the short-lived CSRF token.
 import { normaliseStore } from '../shared/format.js';
 import { sendRequest } from '../shared/api-client.js';
 import { validateAuthorizeUrl } from './shopify-authorize-url.js';
@@ -9,8 +7,7 @@ import { isUsableSnapshot } from '../shared/snapshot-validation.js';
 const SHOPIFY_STATUS_URL = '/api/shopify';
 const SHOPIFY_START_URL = '/api/shopify/start';
 const SHOPIFY_DISCONNECT_URL = '/api/shopify/disconnect';
-// The redirect path registered in the operator's Shopify app; the server uses the same value.
-// It keeps its original name because renaming it would break every existing registration.
+// Registered in the operator's Shopify app, so it keeps its original name.
 export const SHOPIFY_CALLBACK_PATH = '/auth/beta/shopify/callback';
 
 const CONNECTION_STATES = Object.freeze([
@@ -44,10 +41,7 @@ export function parseConnection(value) {
   };
 }
 
-/**
- * Resolves to {ok: true, connection, snapshot} or {ok: false, error}. A snapshot that fails the
- * shared validator is dropped (no figures) rather than rendered.
- */
+/** Resolves to {ok: true, connection, snapshot} or {ok: false, error}. */
 export async function loadShopifyStatus(fetchImpl = fetch) {
   const result = await sendRequest({ fetchImpl, url: SHOPIFY_STATUS_URL, method: 'GET' });
   if (!result.ok) return { ok: false, status: result.status, error: result.error };
@@ -58,11 +52,7 @@ export async function loadShopifyStatus(fetchImpl = fetch) {
   return { ok: true, connection, snapshot: hasSnapshot ? candidate : null };
 }
 
-/**
- * Asks the server to start Shopify authorization for the entered store. Resolves to
- * {ok: true, authorizationUrl} where the URL passed the shared Shopify-address check, or
- * {ok: false, error}.
- */
+/** Resolves to {ok: true, authorizationUrl}, already checked, or {ok: false, error}. */
 export async function startShopifyConnection(
   { csrfToken, storeText, callbackUrl },
   fetchImpl = fetch,

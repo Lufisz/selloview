@@ -1,5 +1,4 @@
-// Small pure helpers every page uses to show a value. No DOM and no fetching; the TV page
-// loads this module on old browsers, so no newer built-ins such as Object.hasOwn.
+// The TV loads this module on old browsers: no newer built-ins.
 /** Own-property check that also works in older TV browsers, which lack Object.hasOwn. */
 export function hasOwn(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key);
@@ -13,10 +12,7 @@ export function escapeHtml(value) {
   );
 }
 
-/**
- * Formats integer minor units (cents) for display.
- * Currency is always passed in: a store snapshot sets it live, the demo uses EUR.
- */
+/** `cents` is in minor units; a store snapshot sets the currency. */
 export function money(cents, compact = false, currency = 'EUR') {
   const fractionDigits = compact ? 0 : 2;
   return new Intl.NumberFormat('en-IE', {

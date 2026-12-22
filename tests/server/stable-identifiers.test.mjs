@@ -1,6 +1,4 @@
-// Identifiers that are stored on disk, registered outside this repository or held by open browser
-// tabs. Renaming any of them signs owners out, unpairs TVs, orphans encrypted Shopify grants or
-// breaks the Shopify app configuration, so they stay exactly as they are.
+// Renaming any of these signs owners out, unpairs TVs or orphans Shopify grants.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

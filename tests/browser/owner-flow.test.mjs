@@ -1,6 +1,4 @@
-// What an owner does on the page over time: signing in, changing settings, connecting a store,
-// pairing a screen. The real controller runs against SYNTHETIC server answers; each action is a
-// click, a form submission or one of the page's own timers firing.
+// Runs the real controller; each action is a click, a form submission or a timer firing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { syntheticSnapshot } from '../helpers/synthetic-snapshot.mjs';
@@ -48,7 +46,7 @@ test('an invited owner asks for a code, enters it and lands on the workspace', (
     },
     actions: [
       { type: 'submit', form: 'request-code', fields: { email: '  Owner@Example.TEST ' } },
-      { type: 'submit', form: 'verify-code', fields: { code: '123 456' } },
+      { type: 'submit', form: 'verify-code', fields: { code: '1234 5678' } },
     ],
   });
   const [start, codeAsked, signedIn] = result.steps;
@@ -63,7 +61,7 @@ test('an invited owner asks for a code, enters it and lands on the workspace', (
   assert.match(codeAsked.html, /If owner@example\.test can sign in here, a code is on its way/);
   assert.match(codeAsked.html, /Nothing after a few minutes\?/);
   assert.deepEqual(urlsOf(signedIn), [SIGN_IN, '/api/session', '/api/screens', '/api/shopify']);
-  assert.deepEqual(signedIn.requests[0].body, { email: 'owner@example.test', otp: '123456' });
+  assert.deepEqual(signedIn.requests[0].body, { email: 'owner@example.test', otp: '12345678' });
   assert.match(signedIn.html, /data-action="sign-out"/);
   assert.doesNotMatch(signedIn.html, /data-form="verify-code"/);
 });
@@ -83,7 +81,7 @@ test('an address or code that cannot be right is refused on the page, without a 
   assert.match(badAddress.html, /Enter the email address your invitation was issued for\./);
   assert.equal(codeStep.requests.length, 1);
   assert.deepEqual(badCode.requests, []);
-  assert.match(badCode.html, /Enter the 6-digit code from your email\./);
+  assert.match(badCode.html, /Enter the 8-digit code from your email\./);
   assert.match(badCode.html, /data-form="verify-code"/);
 });
 
@@ -97,7 +95,7 @@ test('a code that could not be sent, or does not work, is said so and the owner 
     actions: [
       { type: 'submit', form: 'request-code', fields: { email: 'owner@example.test' } },
       { type: 'submit', form: 'request-code', fields: { email: 'owner@example.test' } },
-      { type: 'submit', form: 'verify-code', fields: { code: '123456' } },
+      { type: 'submit', form: 'verify-code', fields: { code: '12345678' } },
     ],
   });
   const [, notSent, codeStep, wrongCode] = result.steps;

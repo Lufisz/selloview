@@ -1,6 +1,4 @@
-// The rules for private data on disk, in one place: the database file and the Shopify grant files
-// must be owned by the server's user, closed to group and others, and kept outside the project,
-// whose public/ folder is served.
+// Private files belong to the server's user, are closed to others and live outside the project.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

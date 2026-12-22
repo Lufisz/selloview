@@ -1,6 +1,4 @@
-// Workspace-scoped Shopify OAuth, over real HTTP (curl) against the real app server.
-// Every Shopify answer comes from the SYNTHETIC fixture in synthetic-shopify.mjs: these tests
-// prove protocol, binding and failure handling, not a live Shopify installation.
+// Real HTTP and app server; every Shopify answer is synthetic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

@@ -1,5 +1,4 @@
-// The sign-in endpoints in front of Better Auth, with Better Auth itself replaced by a stub that
-// answers at once, so the only time a request can take is what the gateway adds.
+// Better Auth is a stub that answers at once, so only the gateway's own delay is measured.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
@@ -49,8 +48,8 @@ test('a sign-in answer takes at least the minimum time, however quick the work b
       authStatus: 200,
       body: { email: 'a@example.test', type: 'sign-in' },
     },
-    { authPath: SIGN_IN_PATH, authStatus: 200, body: { email: 'a@example.test', otp: '123456' } },
-    { authPath: SIGN_IN_PATH, authStatus: 400, body: { email: 'a@example.test', otp: '123456' } },
+    { authPath: SIGN_IN_PATH, authStatus: 200, body: { email: 'a@example.test', otp: '12345678' } },
+    { authPath: SIGN_IN_PATH, authStatus: 400, body: { email: 'a@example.test', otp: '12345678' } },
   ];
   for (const { authPath, authStatus, body } of cases) {
     const { serve, replies } = gatewayAnswering(authStatus);

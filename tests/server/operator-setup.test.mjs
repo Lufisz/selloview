@@ -1,5 +1,4 @@
-// Server configuration, private database safety, mail transport, the operator CLI and a real server
-// process. Provider calls use a fake fetch: nothing leaves the host.
+// Provider calls use a fake fetch: nothing leaves the host.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
@@ -76,8 +75,7 @@ test('configuration rejects unsafe or missing values instead of defaulting', () 
   );
 });
 
-// On Node 22.13 to 22.15 the server starts and then fails on the first sign-in with
-// "stmt.columns is not a function", from inside Better Auth's SQLite adapter.
+// Older Node 22 versions start, then fail on the first sign-in inside Better Auth's SQLite adapter.
 test('a Node.js whose SQLite statements lack columns() is refused at start, naming the version to use', () => {
   class OldNodeDatabase {
     prepare() {
@@ -92,9 +90,7 @@ test('a Node.js whose SQLite statements lack columns() is refused at start, nami
   assert.doesNotThrow(() => assertSupportedRuntime());
 });
 
-// The settings were called BETA_* and then METRICTV_* before the project became Selloview. A stale
-// environment file has to stop the server: a half-renamed configuration would run with the old half
-// silently ignored.
+// A half-renamed settings file has to stop the server, or the old half is silently ignored.
 const RENAMED_SETTINGS = [
   ['BETA_DB_PATH', 'SELLOVIEW_DB_PATH'],
   ['BETA_AUTH_SECRET', 'SELLOVIEW_AUTH_SECRET'],
@@ -451,8 +447,7 @@ test(
     assert.equal(send.json.error, 'delivery_not_configured');
     assert.equal(output.includes(secret), false);
 
-    // Loopback only: the requests above reached 127.0.0.1, and none of this machine's other
-    // addresses may accept a connection. (/proc/net/tcp would show the same, but only on Linux.)
+    // None of this machine's other addresses may accept a connection.
     const externalAddresses = externalIPv4Addresses();
     if (externalAddresses.length === 0) {
       t.diagnostic('no non-loopback IPv4 address on this machine; all-interfaces probe skipped');

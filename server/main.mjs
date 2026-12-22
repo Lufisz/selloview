@@ -1,5 +1,4 @@
-// Starts the Selloview app server from the environment (see .env.example). Loopback only: a tunnel
-// or proxy in front is the operator's separate, explicitly approved step.
+// Loopback only: a tunnel or proxy in front is the operator's separate step.
 import { createAuth } from './accounts/auth.mjs';
 import { openInitializedDatabase } from './accounts/accounts.mjs';
 import { createRegistrationPolicy, loadRegistrationConfig } from './accounts/registration.mjs';

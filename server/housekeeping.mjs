@@ -1,12 +1,9 @@
-// Deletes rows that can never be used again, so the private database stays small however long the
-// server runs and however many anonymous visitors have asked for a pairing code or a sign-in code.
-// Every read already ignores expired rows; this only reclaims the space.
+// Reclaims the space of expired rows. Every read already ignores them.
 import { purgeExpiredSignInRows } from './accounts/auth.mjs';
 import { logEvent } from './log.mjs';
 import { purgeExpiredScreens } from './screens/screens.mjs';
 
-// ceiling: one synchronous pass over every table, about 15 ms to scan 500,000 live rows and 0.4 s to
-// delete 500,000 expired ones (measured on a laptop), upgrade: delete in batches of a few thousand
+// ceiling: one synchronous pass, about 0.4 s to delete 500,000 rows, upgrade: delete in batches
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 export function purgeExpiredRows(database, nowMs = Date.now()) {

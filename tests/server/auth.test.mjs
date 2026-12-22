@@ -1,5 +1,4 @@
-// Invite-only owner authentication against the real Better Auth library and real SQLite files.
-// Mail delivery is the expressly synthetic in-memory transport from tests/helpers/app-server.mjs.
+// Real Better Auth and SQLite; mail is the in-memory transport.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuth } from '../../server/accounts/auth.mjs';
@@ -19,6 +18,7 @@ import {
 const http = { skip: (await curlAvailable()) ? false : 'curl is not installed' };
 
 const ALICE = 'alice@example.test';
+const BOB = 'bob@example.test';
 const STRANGER = 'stranger@example.test';
 
 function countRows(database, table) {
@@ -40,7 +40,7 @@ test(
     assert.equal(sent.status, 200);
     assert.equal(handle.mailTransport.messages.length, 1);
     const code = handle.mailTransport.lastCodeFor(ALICE);
-    assert.match(code, /^\d{6}$/);
+    assert.match(code, /^\d{8}$/);
     assert.equal(sent.text.includes(code), false, 'the code is never returned to the browser');
 
     const storedValues = handle.database.prepare('SELECT value FROM verification').all();
@@ -153,7 +153,7 @@ test('too many wrong attempts invalidate the code even for the right value', htt
   const browser = createBrowser(handle.origin);
   await browser.requestCode(ALICE);
   const code = handle.mailTransport.lastCodeFor(ALICE);
-  const wrong = code === '000000' ? '111111' : '000000';
+  const wrong = code === '00000000' ? '11111111' : '00000000';
   for (let attempt = 0; attempt < 3; attempt += 1) {
     assert.equal((await browser.verifyCode(ALICE, wrong)).status, 400);
   }
@@ -171,7 +171,7 @@ test('an email that was never invited gets no code and no account', http, async 
   assert.equal(sent.status, 200, 'the response does not reveal who is invited');
   assert.equal(handle.mailTransport.messages.length, 0);
 
-  for (const guess of ['123456', '000000']) {
+  for (const guess of ['12345678', '00000000']) {
     const attempt = await browser.verifyCode(STRANGER, guess);
     assert.equal(attempt.status, 400);
   }
@@ -387,3 +387,133 @@ test(
     for (const send of pendingSends) send.finish();
   },
 );
+
+function requestCodeFrom(handle, email, address) {
+  return createBrowser(handle.origin).request('/api/auth/email-otp/send-verification-otp', {
+    method: 'POST',
+    body: { email, type: 'sign-in' },
+    headers: { 'x-test-client-ip': address },
+  });
+}
+
+test('one owner is sent at most five codes in 15 minutes, whoever asks', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE, BOB] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const logged = [];
+  t.mock.method(console, 'error', (line) => logged.push(line));
+
+  for (let host = 1; host <= 7; host += 1) {
+    const email = host % 2 === 0 ? ALICE.toUpperCase() : ALICE;
+    const sent = await requestCodeFrom(handle, email, `203.0.113.${host}`);
+    assert.equal(sent.status, 200);
+    assert.deepEqual(sent.json, { ok: true });
+  }
+
+  assert.equal(handle.mailTransport.messages.length, 5);
+  assert.deepEqual(
+    logged.map((line) => JSON.parse(line).event),
+    ['code_limit_reached', 'code_limit_reached'],
+  );
+  assert.equal(logged.join().toLowerCase().includes(ALICE), false, 'no address in the log');
+
+  const newestCode = handle.mailTransport.messages.at(-1).code;
+  const signedIn = await createBrowser(handle.origin).verifyCode(ALICE, newestCode);
+  assert.equal(signedIn.status, 200, 'the newest emailed code still works');
+
+  await requestCodeFrom(handle, BOB, '203.0.113.1');
+  assert.ok(handle.mailTransport.lastCodeFor(BOB), 'another owner has their own limit');
+});
+
+test('one address cannot use up the codes of an owner', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE, BOB] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const { messages } = handle.mailTransport;
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+
+  for (let minute = 0; minute < 3; minute += 1) {
+    for (let request = 0; request < 3; request += 1) {
+      const sent = await requestCodeFrom(handle, ALICE, '203.0.113.1');
+      assert.deepEqual(sent.json, { ok: true });
+    }
+    t.mock.timers.tick(61_000);
+  }
+  assert.equal(messages.length, 3);
+  const wrongCode = messages.at(-1).code === '00000000' ? '11111111' : '00000000';
+  for (let guess = 0; guess < 3; guess += 1) {
+    await createBrowser(handle.origin).verifyCode(ALICE, wrongCode);
+  }
+
+  await requestCodeFrom(handle, BOB, '203.0.113.1');
+  assert.ok(handle.mailTransport.lastCodeFor(BOB), 'another owner at the same address');
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  assert.equal(messages.length, 5, 'the owner still gets a code elsewhere');
+  const signedIn = await createBrowser(handle.origin).verifyCode(ALICE, messages.at(-1).code);
+  assert.equal(signedIn.status, 200);
+});
+
+test('one address cannot get more codes by waiting for a reset', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const { messages } = handle.mailTransport;
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const askAsStranger = () => requestCodeFrom(handle, ALICE, '203.0.113.1');
+
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  t.mock.timers.tick(61_000);
+  await askAsStranger();
+  t.mock.timers.tick(14 * 60_000);
+  const sentBefore = messages.length;
+  for (let minute = 0; minute < 3; minute += 1) {
+    for (let request = 0; request < 3; request += 1) await askAsStranger();
+    t.mock.timers.tick(61_000);
+  }
+  assert.equal(messages.length - sentBefore, 3);
+});
+
+test('an owner gets new codes again after 15 minutes', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  const { messages } = handle.mailTransport;
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  for (let host = 1; host <= 5; host += 1) {
+    await requestCodeFrom(handle, ALICE, `203.0.113.${host}`);
+  }
+
+  t.mock.timers.tick(15 * 60_000 - 1);
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  assert.equal(messages.length, 5, 'still blocked just before');
+
+  t.mock.timers.tick(1);
+  await requestCodeFrom(handle, ALICE, '198.51.100.1');
+  assert.equal(messages.length, 6);
+});
+
+test('the owner limit does not tell an invited address from an unknown one', http, async (t) => {
+  const environment = await createAppEnvironment(t, { invites: [ALICE] });
+  const handle = await startAppServer(t, environment, { trustedIpHeader: 'x-test-client-ip' });
+  t.mock.method(console, 'error', () => {});
+  for (let host = 1; host <= 5; host += 1) {
+    await requestCodeFrom(handle, ALICE, `203.0.113.${host}`);
+  }
+
+  async function answersFor(email, address) {
+    const answers = [];
+    for (let request = 0; request < 4; request += 1) {
+      const { status, json } = await requestCodeFrom(handle, email, address);
+      answers.push({ status, json });
+    }
+    return answers;
+  }
+  const invited = await answersFor(ALICE, '198.51.100.1');
+  const unknown = await answersFor(STRANGER, '198.51.100.2');
+
+  assert.deepEqual(invited, unknown);
+  assert.deepEqual(
+    invited.map((answer) => answer.status),
+    [200, 200, 200, 429],
+    'the limit per address still answers first',
+  );
+});

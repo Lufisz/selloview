@@ -1,5 +1,4 @@
-// The per-workspace runtimes of linked Shopify stores: how they are created, and when they refresh.
-// Everything here is synthetic: no Shopify call is made and no grant file is touched.
+// No Shopify call is made and no grant file is touched.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';

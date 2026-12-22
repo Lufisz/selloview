@@ -1,6 +1,4 @@
-// Which files each server may serve from public/. Anything not listed is a 404, so a file added to
-// public/ stays private until it is listed here. tests/server/public-files.test.mjs checks the
-// lists against what the pages really load.
+// Anything not listed here is a 404, so a file added to public/ stays private until it is listed.
 
 // URL path -> the page file it shows.
 export const DEMO_PAGES = Object.freeze({ '/': '/demo/demo.html' });

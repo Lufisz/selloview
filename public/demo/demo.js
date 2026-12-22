@@ -1,5 +1,4 @@
-// Demo entry point: owns state, routing and events. Rendering lives in demo-view.js
-// and board.js, fixtures in data.js. Nothing here talks to the network.
+// State, routing and events of the demo. Nothing here talks to the network.
 import { SAMPLE_DAYS, SAMPLE_ORDERS, ATTENTION_ITEMS, DEFAULT_SETTINGS } from './demo-data.js';
 import { hasOwn, normaliseStore } from '../shared/format.js';
 import { BRAND_NAME } from '../shared/ui.js';

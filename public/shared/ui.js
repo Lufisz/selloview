@@ -1,5 +1,3 @@
-// Shared UI primitives for the demo, the owner page and the TV page: pure string helpers.
-// Nothing here imports data, fetches anything or touches the DOM.
 import { escapeHtml, hasOwn, normaliseStore } from './format.js';
 
 export const BRAND_NAME = 'Selloview';
@@ -27,10 +25,7 @@ function safeClassName(value) {
   return String(value).replace(/[^\w -]/g, '');
 }
 
-/**
- * Inline SVG icon. Only names from the allowlist draw their own path.
- * Anything else (including prototype keys such as "constructor") falls back to the arrow.
- */
+/** Only names from the allowlist draw their own path; anything else becomes the arrow. */
 export function icon(name, className = '') {
   const paths = hasOwn(ICON_PATHS, name) ? ICON_PATHS[name] : ICON_PATHS.arrow;
   const classes = `icon ${safeClassName(className)}`.trim();
@@ -83,10 +78,7 @@ export function actionButton({
   return `<button type="button" class="${safeClassName(className)}" data-action="${escapeHtml(action)}"${dataAttributes}>${escapeHtml(label)}${iconHtml}</button>`;
 }
 
-/**
- * Header with a navigation and one trailing element. `navHtml` and `trailingHtml`
- * are built by view code from escaped pieces.
- */
+/** `navHtml` and `trailingHtml` must already be escaped. */
 export function siteHeader({ brandHtml, navHtml, trailingHtml }) {
   return `<header class="site-header">
     <div class="header-inner">
@@ -107,10 +99,7 @@ export function navLinks(links) {
     .join('');
 }
 
-/**
- * Full-screen TV page. `controlsHtml` holds the buttons shown top right. A fitted TV board
- * passes `showTopbar: false` to give the brand bar's height to the figures.
- */
+/** `showTopbar: false` gives the brand bar's height to the figures. */
 export function tvShell({ brandHtml, controlsHtml, boardHtml, dark, showTopbar = true }) {
   const topbarHtml = showTopbar
     ? `<div class="tv-topbar">${brandHtml}<div>${controlsHtml}</div></div>`
@@ -121,12 +110,7 @@ export function tvShell({ brandHtml, controlsHtml, boardHtml, dark, showTopbar =
   </main>`;
 }
 
-/**
- * Only Shopify admin links may become clickable.
- * @param {string} value URL from a snapshot
- * @param {string} shopDomain the store's myshopify.com domain (already validated by the caller)
- * @returns {string} the normalised URL, or '' when it is not an https Shopify admin URL
- */
+/** Returns the normalised URL, or '' unless it is an https admin page of this store. */
 export function safeShopifyAdminUrl(value, shopDomain) {
   const domain = normaliseStore(shopDomain);
   if (!domain) return '';

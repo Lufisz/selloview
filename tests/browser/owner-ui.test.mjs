@@ -1,5 +1,4 @@
-// Owner workspace layout: connection strip per state, native <details> behaviour, drafts,
-// confirmation boundaries and CSS scoping. Synthetic data only.
+// Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

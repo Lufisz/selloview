@@ -1,5 +1,3 @@
-// App HTTP boundaries: origin and CSRF checks, bounded input, owner isolation, restart
-// persistence and separation from the demo server. Real HTTP via curl.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoHandler } from '../../server/demo.mjs';
@@ -392,8 +390,7 @@ test(
   },
 );
 
-// The owner routes used to live under /api/beta/. Nothing may answer there any more: an open
-// browser tab from before the upgrade must fail visibly, not talk to a half-removed handler.
+// A tab left open from before the upgrade must fail visibly, so nothing answers under /api/beta/.
 test('nothing answers under the old /api/beta/ prefix, signed in or not', http, async (t) => {
   const environment = await createAppEnvironment(t, { invites: [ALICE] });
   const handle = await startAppServer(t, environment);
