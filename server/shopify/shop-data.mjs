@@ -1,8 +1,7 @@
 import { CodedError } from '../errors.mjs';
 
 export const API_VERSION = '2026-07';
-// ceiling: 10,000 orders per refresh (a larger store is reported as incomplete), upgrade: an
-// incremental sync that keeps orders between refreshes
+// ceiling: the newest 10,000 orders per refresh, upgrade: keep orders between refreshes
 export const MAX_PAGES = 100;
 export const HISTORY_DAYS = 130;
 const MILLISECONDS_PER_DAY = 86400000;
@@ -43,7 +42,7 @@ export const QUERIES = Object.freeze({
   shop { name myshopifyDomain currencyCode ianaTimezone plan { publicDisplayName } }
 }`,
   orders: `query DashboardOrders($query: String!, $after: String) {
-  orders(first: 100, after: $after, sortKey: CREATED_AT, query: $query) {
+  orders(first: 100, after: $after, sortKey: CREATED_AT, reverse: true, query: $query) {
     nodes {
       id name createdAt updatedAt cancelledAt test
       displayFinancialStatus displayFulfillmentStatus
