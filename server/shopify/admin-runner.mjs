@@ -1,8 +1,12 @@
 // Authenticated Admin API transport. Collection still uses the same fixed queries and metric code.
+import { setTimeout as pause } from 'node:timers/promises';
 import { API_VERSION, QUERIES, ShopifyError, extractData, validateStore } from './shop-data.mjs';
 import { createShopifyFetch } from './http.mjs';
 
-export function createAdminRunner({ store, connection, fetchImpl = fetch }) {
+// ceiling: 15 s of waiting per query, upgrade: follow the restore rate in Shopify's reply
+const THROTTLE_WAITS_MS = [1000, 2000, 4000, 8000];
+
+export function createAdminRunner({ store, connection, fetchImpl = fetch, wait = pause }) {
   validateStore(store);
   const shopifyFetch = createShopifyFetch({ store, fetchImpl });
   const endpoint = `https://${store}/admin/api/${API_VERSION}/graphql.json`;
@@ -20,7 +24,7 @@ export function createAdminRunner({ store, connection, fetchImpl = fetch }) {
     return { response, accessToken };
   }
 
-  return async function run(name, variables = {}) {
+  async function runOnce(name, variables) {
     if (typeof name !== 'string' || !Object.hasOwn(QUERIES, name)) {
       throw new ShopifyError('unknown_query');
     }
@@ -31,6 +35,7 @@ export function createAdminRunner({ store, connection, fetchImpl = fetch }) {
       await connection.markReauthorizationRequired({ accessToken });
       throw new ShopifyError('reauthorization_required');
     }
+    if (response.status === 429) throw new ShopifyError('api_throttled');
     if (!response.ok) throw new ShopifyError('api_error');
     const servedVersion = response.headers.get('x-shopify-api-version');
     if (servedVersion && servedVersion !== API_VERSION) {
@@ -42,14 +47,28 @@ export function createAdminRunner({ store, connection, fetchImpl = fetch }) {
     } catch {
       throw new ShopifyError('bad_output');
     }
-    // A GraphQL permission error can arrive with HTTP200 after scopes change.
+    // GraphQL reports these errors with HTTP 200.
     if (Array.isArray(payload?.errors)) {
-      const denied = payload.errors.some((error) => error?.extensions?.code === 'ACCESS_DENIED');
-      if (denied) {
+      const hasErrorCode = (code) =>
+        payload.errors.some((error) => error?.extensions?.code === code);
+      if (hasErrorCode('ACCESS_DENIED')) {
         await connection.markReauthorizationRequired({ accessToken });
         throw new ShopifyError('reauthorization_required');
       }
+      if (hasErrorCode('THROTTLED')) throw new ShopifyError('api_throttled');
     }
     return extractData(payload);
+  }
+
+  return async function run(name, variables = {}) {
+    for (const waitMs of THROTTLE_WAITS_MS) {
+      try {
+        return await runOnce(name, variables);
+      } catch (error) {
+        if (error.code !== 'api_throttled') throw error;
+      }
+      await wait(waitMs);
+    }
+    return runOnce(name, variables);
   };
 }

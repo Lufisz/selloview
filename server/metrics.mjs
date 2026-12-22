@@ -47,6 +47,13 @@ const RECENT_ORDER_COUNT = 8;
 const WEEK_DAYS = 7;
 const THIRTY_DAYS = 30;
 const SIXTY_DAYS = 60;
+// Days before today that each period and its comparison need.
+const DAYS_COMPARED = Object.freeze({
+  today: 1,
+  week: WEEK_DAYS * 2,
+  month: THIRTY_DAYS * 2,
+  days60: SIXTY_DAYS * 2,
+});
 // Longer daily charts label the first and last day and every Nth day between; the weekly chart
 // labels every day by its weekday.
 const DATE_LABEL_EVERY_N_DAYS = new Map([
@@ -376,6 +383,22 @@ function buildTodayChart(orders, windows, nowMs, timeZone) {
   };
 }
 
+// Comparing with days that were not read would show growth that never happened.
+function dropUnreadDays({ periods, charts }, orders, today, timeZone) {
+  const oldestOrder = orders.at(-1);
+  // The oldest day may be only partly read.
+  const oldestReadDay = oldestOrder ? localDate(oldestOrder.at, timeZone) : today;
+  const firstFullDay = addDays(oldestReadDay, 1);
+
+  for (const [period, daysCompared] of Object.entries(DAYS_COMPARED)) {
+    const chart = charts[period];
+    chart.current = chart.current.filter((point) => point.date >= firstFullDay);
+    if (addDays(today, -daysCompared) >= firstFullDay) continue;
+    chart.previous = [];
+    periods[period].previous = summarizeTotals(0, 0);
+  }
+}
+
 // Paid (or partly paid) orders still waiting to be fulfilled. Fetched coverage only.
 function summarizeBacklog(orders, nowMs) {
   let count = 0;
@@ -433,10 +456,11 @@ function buildAttention({ raw, domain, overdueCount, inventory }) {
     });
   }
   if (overdueCount) {
+    const scope = raw.ordersComplete ? `Last ${HISTORY_DAYS} days` : 'Newest orders only';
     items.push({
       id: 'overdue',
       title: `${overdueCount} ${pluralize(overdueCount, 'order', 'orders')} waiting over 24h`,
-      description: `Paid or partly paid · Last ${HISTORY_DAYS} days`,
+      description: `Paid or partly paid · ${scope}`,
       url: `https://${domain}/admin/orders`,
     });
   }
@@ -500,6 +524,8 @@ export function buildSnapshot(raw, now = new Date()) {
     week: buildDaysChart(orders, WEEK_DAYS, windows, timeZone),
     today: buildTodayChart(orders, windows, nowMs, timeZone),
   };
+  const periods = buildPeriods(orders, windows, nowMs, timeZone, raw.since.getTime());
+  if (!raw.ordersComplete) dropUnreadDays({ periods, charts }, orders, windows.today, timeZone);
 
   return {
     source: 'shopify',
@@ -519,7 +545,7 @@ export function buildSnapshot(raw, now = new Date()) {
       inventoryComplete: raw.inventoryComplete,
       notes: buildCoverageNotes(raw),
     },
-    periods: buildPeriods(orders, windows, nowMs, timeZone, raw.since.getTime()),
+    periods,
     charts,
     recentOrders: buildRecentOrders(orders, domain),
     attention: buildAttention({ raw, domain, overdueCount: backlog.overdueCount, inventory }),
