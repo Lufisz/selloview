@@ -1,5 +1,4 @@
-/* The owner page at /app: sign-in and the workspace. Loaded after shared/styles.css and
-   shared/board.css. */
+/* The owner page at /app. Loaded after shared/styles.css and shared/board.css. */
 .session-main {
   max-width: 560px;
   margin: 0 auto;
@@ -190,9 +189,7 @@
   color: var(--muted);
   font-size: 13px;
 }
-/* ---- Owner workspace (/app after sign-in) --------------------------------------------------
-   Everything below is scoped to .owner-body (set on <body> only while the workspace is shown),
-   so the sign-in screens keep the shared styles untouched. */
+/* ---- Owner workspace: scoped to .owner-body, so the sign-in screens keep the shared styles ---- */
 .owner-body {
   font-weight: 400;
 }

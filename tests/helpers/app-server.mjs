@@ -1,7 +1,4 @@
-// Shared setup for the server tests. Everything here is synthetic: temporary databases under the
-// OS temp directory (TMPDIR), disposable emails on example.test, and an in-memory mail transport
-// that stands in for the provider. The authentication, session and rate-limit code under test is
-// the real Better Auth library running against real SQLite files.
+// Real Better Auth and SQLite; the databases, emails and mail transport are synthetic.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -130,9 +127,7 @@ export async function startAppServer(
   };
 }
 
-// This sandbox blocks Node's own client sockets to loopback (the existing suites skip for the
-// same reason), but other processes can reach the listener. Real HTTP therefore goes through the
-// curl binary; when curl is missing the callers skip with a label instead of faking a result.
+// Some sandboxes block Node's own loopback sockets, so requests go through curl.
 const CURL_TIMEOUT_SECONDS = 10;
 export const BROWSER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
@@ -218,8 +213,7 @@ export function createBrowser(origin) {
     return match ? match[1].trim() : '';
   }
 
-  // Path matching and SameSite=Strict, as browsers apply them. `crossSite` is a navigation that
-  // started on another site (the redirect back from Shopify), which never carries Strict cookies.
+  // Path and SameSite=Strict as browsers apply them; `crossSite` never carries Strict cookies.
   function cookieHeader({ pathname = '/', crossSite = false } = {}) {
     const sent = [];
     for (const [name, value] of cookies) {

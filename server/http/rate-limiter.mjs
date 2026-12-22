@@ -1,13 +1,7 @@
-// Small in-memory fixed-window limiter for the pairing routes. Memory only: a restart clears the
-// counters, while the pairing data itself (challenge lifetime, caps) is bounded in SQLite.
-//
-// ceiling: counters live in one process, so a second server instance would multiply every limit,
-// upgrade: keep the counters in a shared store before running more than one instance
+// In-memory fixed-window limiter; a restart clears the counters.
+// ceiling: counters live in one process, upgrade: a shared store before running a second instance
 
-/**
- * @param {{limit: number, windowMs: number, maxKeys?: number}} options
- * `maxKeys` bounds memory: when full of live windows, new keys are refused (fail closed).
- */
+/** `maxKeys` bounds memory: when it is full, new keys are refused. */
 export function createRateLimiter({ limit, windowMs, maxKeys = 10_000 }) {
   const windows = new Map();
 

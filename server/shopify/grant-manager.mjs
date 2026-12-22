@@ -1,8 +1,5 @@
-// One Shopify offline grant: load, renew, revoke and replace it without races.
-//
-// Each linked workspace owns one of these. All ordering guarantees come from the token store's
-// epochs (see token-store.mjs): a refresh or exchange that finishes after a disconnect or
-// reconnect cannot restore old credentials.
+// One workspace's Shopify grant. The token store's epochs stop a late refresh from restoring old
+// credentials.
 import { ShopifyError } from './shop-data.mjs';
 import { grantFromSession, runWithBoundedFetch } from './sdk.mjs';
 
@@ -10,18 +7,7 @@ import { grantFromSession, runWithBoundedFetch } from './sdk.mjs';
 const REFRESH_EARLY_MS = 5 * 60_000;
 const PERMANENT_REFRESH_STATUSES = new Set([400, 401, 403, 404, 410]);
 
-/**
- * @param {object} options
- * @param {ReturnType<import('./token-store.mjs').createTokenStore>} options.tokenStore
- * @param {object} options.shopify  Official SDK client from createShopifySdk.
- * @param {Function} options.boundedFetch  Transport from createShopifyFetch for this store.
- * @param {string} options.store
- * @param {string} options.clientId
- * @param {() => number} [options.now]
- * @param {(event: {state: string}) => Promise<void>|void} [options.onChange]
- *   Called after the grant changes; listeners clear caches. A throwing listener is ignored.
- * @param {() => void} [options.onDiscard]  Called first whenever credentials are dropped.
- */
+/** `onChange` runs after the grant changes, `onDiscard` first whenever credentials are dropped. */
 export function createGrantManager({
   tokenStore,
   shopify,
@@ -91,11 +77,7 @@ export function createGrantManager({
     return discardCredentials({ flagged: false });
   }
 
-  /**
-   * Called by the API runner after a repeated 401 or scope-denied 403. `accessToken` is the token
-   * the failed request used: if a refresh or reconnect has since replaced it, the newer grant is
-   * left alone. Without it the current grant is revoked unconditionally.
-   */
+  /** Leaves the grant alone when it is newer than the `accessToken` that failed. */
   async function markReauthorizationRequired({ accessToken } = {}) {
     if (accessToken !== undefined && refreshFlight) {
       // A refresh may be about to replace the token that failed; let it settle first.
@@ -114,9 +96,7 @@ export function createGrantManager({
     }
   }
 
-  // Asks Shopify for a new token pair. A status that says the grant is dead flags it for
-  // reconnection (unless a disconnect or reconnect has already replaced it); anything else that
-  // goes wrong may pass, so it only reports that renewing is unavailable.
+  // Only a status that says the grant is dead asks for a reconnect; other failures may pass.
   async function requestNewSession(startingGrant, startingEpoch) {
     let upstreamStatus = null;
     try {
@@ -140,8 +120,7 @@ export function createGrantManager({
     }
   }
 
-  // A write that lost against a disconnect or reconnect is not an outage: the credentials it would
-  // have restored are gone, so the owner has to connect again.
+  // Losing to a disconnect or reconnect is not an outage: the owner has to connect again.
   async function saveRotatedGrant(refreshed, startingEpoch) {
     try {
       const savedEpoch = await tokenStore.save(refreshed, startingEpoch);
@@ -211,11 +190,7 @@ export function createGrantManager({
     return isRefreshTokenUsable(current) ? 'connected' : 'reconnect_required';
   }
 
-  /**
-   * Persist a freshly authorized SDK session as the new grant lineage. `startingEpoch` is the
-   * store epoch captured BEFORE the slow code exchange; a disconnect meanwhile makes this refuse.
-   * Returns true when the grant is saved and active.
-   */
+  /** `startingEpoch` is read before the code exchange, so a disconnect since then wins. */
   async function installSession(session, startingEpoch) {
     let newGrant;
     try {

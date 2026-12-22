@@ -1,20 +1,11 @@
-// SYNTHETIC store figures for the browser-side tests. The orders are invented, but they run through
-// the real snapshot and projection code, so the pages are exercised with the shape the server sends.
+// Invented orders through the real snapshot code, so pages get the shape the server sends.
 import { buildSnapshot } from '../../server/metrics.mjs';
 import { projectBoardForDisplay } from '../../server/screens/display-board.mjs';
 
 const HOUR_MS = 60 * 60 * 1000;
 const HISTORY_DAYS = 130;
 
-/**
- * A snapshot as the owner page receives it.
- * @param {object} [options]
- * @param {string} [options.shopName]
- * @param {string} [options.domain]
- * @param {number} [options.orderCount]  Orders, newest first, `hoursBetweenOrders` apart.
- * @param {number} [options.hoursBetweenOrders]
- * @param {Date} [options.now]
- */
+/** A snapshot as the owner page receives it. */
 export function syntheticSnapshot({
   shopName = 'Synthetic Shop',
   domain = 'synthetic-store.myshopify.com',
@@ -59,14 +50,7 @@ export function syntheticSnapshot({
   return { ...buildSnapshot(rawShopData, now), sync };
 }
 
-/**
- * What `GET /api/display` answers for a paired TV that shows `snapshot`.
- * @param {object} [options]
- * @param {string} [options.screenName]
- * @param {{period: string, theme: string}} [options.settings]
- * @param {object} [options.snapshot]
- * @param {Date} [options.now]
- */
+/** What `GET /api/display` answers for a paired TV. */
 export function syntheticDisplay({
   screenName = 'Synthetic TV',
   settings = { period: 'week', theme: 'dark' },

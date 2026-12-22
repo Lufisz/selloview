@@ -1,7 +1,4 @@
-// The reporting periods and themes are listed in more than one place: the browser (the table in
-// public/shared/periods.js and the settings form), the snapshot builder (server/metrics.mjs) and
-// the settings the server accepts (server/accounts/workspaces.mjs). Changing one list and not the
-// others would break the board quietly, so these tests make it loud.
+// The browser and the server each list the periods and themes; these tests keep them equal.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';

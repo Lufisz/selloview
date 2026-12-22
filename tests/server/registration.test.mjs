@@ -1,5 +1,4 @@
-// Opt-in self-service registration over real HTTP, real Better Auth and real SQLite.
-// Mail delivery is the synthetic in-memory transport from tests/helpers/app-server.mjs.
+// Real HTTP, Better Auth and SQLite; mail is the in-memory transport.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuth } from '../../server/accounts/auth.mjs';

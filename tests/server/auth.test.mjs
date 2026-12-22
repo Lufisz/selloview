@@ -1,5 +1,4 @@
-// Invite-only owner authentication against the real Better Auth library and real SQLite files.
-// Mail delivery is the expressly synthetic in-memory transport from tests/helpers/app-server.mjs.
+// Real Better Auth and SQLite; mail is the in-memory transport.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuth } from '../../server/accounts/auth.mjs';

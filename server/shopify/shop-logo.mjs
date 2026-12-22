@@ -1,12 +1,5 @@
-// The store's own logo for the TV heading, from the brand settings in the Shopify admin
-// (Settings > Brand).
-//
-// The Admin API does not expose brand assets; the Storefront API does, without a token, because
-// the logo is already public on the storefront. The server downloads the image itself and the
-// TV loads it from Selloview, so the TV never contacts Shopify and the page keeps `img-src 'self'`.
-//
-// Only a PNG or JPEG from Shopify's CDN is accepted (some older TV browsers cannot show WebP),
-// and every read is bounded in time and size.
+// The Storefront API gives the logo without a token. The server downloads it, so the TV never
+// contacts Shopify. PNG or JPEG only, because some older TV browsers cannot show WebP.
 import crypto from 'node:crypto';
 import { API_VERSION, ShopifyError, validateStore } from './shop-data.mjs';
 import { readBoundedBody } from './http.mjs';
@@ -81,10 +74,7 @@ async function findLogoUrl(fetchImpl, store) {
   return parsed?.data?.shop?.brand?.logo?.image?.url ?? null;
 }
 
-/**
- * Reads the store's logo. Resolves to { bytes, contentType, version } or null when the store has
- * no logo. Rejects on network or format problems; the caller keeps the text name then.
- */
+/** Resolves to null without a logo; rejects on network or format problems. */
 export async function fetchShopLogo({ store, fetchImpl = fetch }) {
   validateStore(store);
   const logoUrl = await findLogoUrl(fetchImpl, store);

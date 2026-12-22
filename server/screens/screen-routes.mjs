@@ -1,10 +1,5 @@
-// HTTP routes for TV pairing, display sessions and the owner's Screens list.
-//
-// Three kinds of caller, kept apart on purpose:
-//   - an anonymous TV, identified only by its challenge cookie (pairing) or display cookie;
-//   - a signed-in owner, identified by the Better Auth session (and CSRF token when changing);
-//   - nobody else. A display cookie never reaches an owner route: owner routes read only the
-//     Better Auth session cookie, which is a different cookie.
+// A TV is known only by its challenge or display cookie, an owner only by the Better Auth session.
+// Owner routes never read a TV cookie.
 import {
   RequestRejection,
   assertSameOriginJson,
@@ -44,10 +39,8 @@ const PAIR_SCREEN_PATH = '/api/screens/pair';
 const REVOKE_SCREEN_PATH = '/api/screens/revoke';
 
 const MINUTE_MS = 60 * 1000;
-// The pace a paired screen asks for the board at. It travels with every answer, so the whole fleet
-// can be slowed down here without new page code on every screen.
-// ceiling: about 1,000 screens at this pace (100 requests a second), upgrade: raise it, then answer
-// unchanged boards from a cache
+// Sent with every answer, so all screens can be slowed down from here.
+// ceiling: about 1,000 screens at this pace, upgrade: raise it, then cache unchanged boards
 const DISPLAY_POLL_SECONDS = 10;
 const CHALLENGE_COOKIE = 'metrictv_tv_challenge';
 const DISPLAY_COOKIE = 'metrictv_tv_display';
@@ -65,8 +58,7 @@ function createLimiters() {
   return {
     createChallengePerAddress: createRateLimiter({ limit: 6, windowMs: MINUTE_MS }),
     pairingRequestPerAddress: createRateLimiter({ limit: 240, windowMs: MINUTE_MS }),
-    // Only failures count: the paired screens of one office, or of every customer behind a proxy
-    // that hides addresses, share one address and must not use up each other's allowance.
+    // Only failures count, because the screens of one office share an address.
     failedDisplayRequestPerAddress: createRateLimiter({ limit: 60, windowMs: MINUTE_MS }),
     pollPerChallenge: createRateLimiter({ limit: 40, windowMs: MINUTE_MS }),
     pollPerDisplay: createRateLimiter({ limit: 30, windowMs: MINUTE_MS }),
@@ -75,21 +67,7 @@ function createLimiters() {
   };
 }
 
-/**
- * @param {object} dependencies
- * @param {import('node:sqlite').DatabaseSync} dependencies.database
- * @param {string} dependencies.origin
- * @param {(response, status, body, extraHeaders?) => void} dependencies.reply
- * @param {Record<string, string>} dependencies.responseHeaders  security headers for every reply
- * @param {(request) => Promise<object|null>} dependencies.lookupSession  Owner session or null.
- * @param {(request, response) => Promise<object|null>} dependencies.requireCsrfSession
- *   Owner session after the CSRF check, or null after having sent the denial.
- * @param {(request) => string} dependencies.clientAddress
- * @param {{inspectForDisplay: (workspaceId: string) => Promise<object>,
- *   logoForDisplay: (workspaceId: string) => Promise<object|null>}} dependencies.shopify
- * @param {() => string} dependencies.appVersion  fingerprint of the served page files
- * @returns {Map<string, Function>} handlers keyed by `METHOD /path`
- */
+/** Returns handlers keyed by `METHOD /path`. */
 export function createScreenRoutes({
   database,
   origin,
@@ -190,10 +168,7 @@ export function createScreenRoutes({
 
   // ---- TV: display --------------------------------------------------------------------------
 
-  /**
-   * The paired screen behind this request, within its rate limit and with activity recorded.
-   * Returns { session, credential }, or null after having sent the refusal.
-   */
+  /** Returns { session, credential }, or null after having sent the refusal. */
   function requireDisplaySession(request, response) {
     const credential = readCookie(request, displayCookieName);
     const session = readDisplaySession(database, credential);
@@ -218,8 +193,7 @@ export function createScreenRoutes({
       ? { 'Set-Cookie': setCookie(displayCookieName, credential, DISPLAY_LIFETIME_MS) }
       : {};
     const workspace = readWorkspaceById(database, session.workspace_id);
-    // Display data only: the screen's name, the workspace's appearance and an honest connection
-    // state. No owner, workspace id, CSRF token or credential of any kind.
+    // Display data only: no owner, workspace id, CSRF token or credential.
     const view = await shopify.inspectForDisplay(session.workspace_id);
     const body = {
       screen: { name: session.name },

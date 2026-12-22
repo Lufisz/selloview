@@ -1,6 +1,4 @@
-// Pure board view model for a Shopify snapshot, shared by the owner dashboard and the paired TV.
-// No fetching and no globals: the TV loads this module on old browsers, so it must stay free of
-// newer built-ins such as Object.hasOwn, String.prototype.replaceAll and AbortSignal.timeout.
+// The TV loads this module on old browsers: no Object.hasOwn, replaceAll or AbortSignal.timeout.
 import { normaliseStore, money, formatTime, formatDateTime } from './format.js';
 import { safeShopifyAdminUrl } from './ui.js';
 import { BOARD_PERIOD_OPTIONS, PERIODS } from './periods.js';
@@ -189,10 +187,7 @@ function buildMetrics(snapshot, selected) {
   ];
 }
 
-/**
- * Builds the shared board view model from a server snapshot. Order value, not net sales.
- * `compact` drops the payment column from latest orders for the TV.
- */
+/** `compact` drops the payment column for the TV. */
 export function buildStoreBoardModel({
   snapshot,
   period,

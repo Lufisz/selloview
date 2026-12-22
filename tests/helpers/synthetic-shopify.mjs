@@ -1,6 +1,4 @@
-// SYNTHETIC Shopify for the tests: a bounded fetch transport that answers the token endpoint
-// and the three fixed GraphQL queries with made-up data. Nothing here contacts Shopify, uses a
-// real credential or proves a live installation; it exercises protocol and failure handling only.
+// Answers Shopify's endpoints with made-up data. Nothing here contacts Shopify.
 import crypto from 'node:crypto';
 
 export const SYNTHETIC_STORE = 'synthetic-store.myshopify.com';
@@ -42,10 +40,7 @@ function syntheticOrders(nowMs) {
   return orders;
 }
 
-/**
- * @param {object} [options]
- * @param {() => number} [options.now]  Clock used for order dates.
- */
+/** `now` is the clock used for order dates. */
 export function createSyntheticShopify({ now = Date.now } = {}) {
   const state = {
     tokenCalls: [],

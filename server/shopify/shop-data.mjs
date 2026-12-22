@@ -1,5 +1,3 @@
-// Read-only Shopify data collection: the fixed GraphQL queries, store validation and cursor paging.
-// A query runner (server/shopify/admin-runner.mjs) sends them; server/metrics.mjs turns the result into a snapshot.
 import { CodedError } from '../errors.mjs';
 
 export const API_VERSION = '2026-07';
@@ -80,8 +78,7 @@ export function extractData(parsed) {
   return data;
 }
 
-// Validates one GraphQL connection. hasNextPage must be a real boolean: a malformed
-// pageInfo is a shape error, never "no more pages".
+// A malformed pageInfo is a shape error, never "no more pages".
 function readConnection(data, field) {
   const connection = isPlainObject(data) ? data[field] : undefined;
   if (
@@ -102,8 +99,7 @@ function readConnection(data, field) {
   return { nodes: connection.nodes, hasNextPage, endCursor };
 }
 
-// Follows cursors up to MAX_PAGES. Stops with complete=false (not an error) on a missing
-// or repeated cursor, or when the page cap is reached.
+// Stops with complete=false at the page cap, or on a missing or repeated cursor.
 async function paginate(run, queryName, field, variables) {
   const seenIds = new Set();
   const usedCursors = new Set();
@@ -147,10 +143,7 @@ function readShop(shopData) {
   return shop;
 }
 
-/**
- * Fetch raw shop, orders and variants. `now` is a Date.
- * @returns {Promise<RawShopData>}
- */
+/** @returns {Promise<RawShopData>} */
 export async function fetchShopData(run, now = new Date()) {
   const shop = readShop(await run('shop', {}));
   const since = new Date(now.getTime() - HISTORY_DAYS * MILLISECONDS_PER_DAY);

@@ -1,5 +1,4 @@
-// Secrets (pairing credentials, OAuth state, binding cookies) are stored only as SHA-256 hashes,
-// and anything secret is compared in constant time.
+// Secrets are stored only as SHA-256 hashes and compared in constant time.
 import crypto from 'node:crypto';
 
 export function sha256Hex(text) {

@@ -1,5 +1,4 @@
-// What the owner page shows when it opens, for each state the server can report. The real controller
-// (public/owner/owner.js) runs against SYNTHETIC server answers; see tests/helpers/owner-page.mjs.
+// Runs the real controller against synthetic server answers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { syntheticSnapshot } from '../helpers/synthetic-snapshot.mjs';

@@ -1,7 +1,4 @@
-// The files a page loads: its HTML, the scripts, stylesheets and images that HTML names, the
-// modules those scripts import and the files their stylesheets reference. Used to tie the lists of
-// servable files to what the pages really load. Plain text matching is enough here: the pages use
-// static imports and quoted URLs only.
+// Text matching is enough here: imports are static and URLs are quoted.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -32,10 +29,7 @@ function referencedPaths(publicPath, text) {
   return referenced;
 }
 
-/**
- * Every public path loaded by the page at `pagePath` (such as '/demo/demo.html'), sorted.
- * Throws when something the page references is missing from `publicDir`.
- */
+/** Throws when something the page references is missing from `publicDir`. */
 export function pageClosure(publicDir, pagePath) {
   const seen = new Set();
   const pending = [pagePath];

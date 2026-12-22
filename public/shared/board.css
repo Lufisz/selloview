@@ -1,5 +1,4 @@
-/* The board: metrics, chart, attention list and orders table, with its preview, TV and dark
-   variants. Shared by the sample app, the owner page and the TV page. */
+/* Shared by the sample app, the owner page and the TV page. */
 .align-right {
   text-align: right;
 }
@@ -711,8 +710,7 @@ td:last-child {
     display: none;
   }
 }
-/* The full-size board (not the hero's miniature preview, not TV mode) needs more readable
-   supporting text. */
+/* The full-size board, not the hero's preview or TV mode, needs more readable supporting text. */
 .board:not(.board-preview):not(.board-tv) .metric-label {
   font-size: 12px;
 }

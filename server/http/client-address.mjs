@@ -1,17 +1,13 @@
-// Who a visitor is for the per-address rate limits. The server listens on loopback behind a reverse
-// proxy, so the socket address is the proxy's: the real visitor is known only from a header that the
-// operator names (SELLOVIEW_TRUSTED_IP_HEADER) because the proxy always overwrites it.
+// Behind a proxy, the visitor's address comes from the header the operator trusts.
 import net from 'node:net';
 import { logEvent } from '../log.mjs';
 import { singleHeaderValue } from './static-files.mjs';
 
 const IPV6_GROUP_COUNT = 8;
-// ceiling: a limit counts one /64, so a client that holds a larger block (some providers hand out a
-// /56 or a /48) can still rotate through its /64s, upgrade: count a shorter prefix if one does
+// ceiling: a client that holds more than a /64 can still rotate, upgrade: count a shorter prefix
 const NETWORK_GROUP_COUNT = 4;
 const IPV4_MAPPED_MARKER = 0xffff;
-// Added by nearly every proxy. Seeing one when the visitor's address did not come from the trusted
-// header means every visitor is being counted as the proxy.
+// Seeing one of these without a trusted header means every visitor is counted as the proxy.
 const PROXY_HEADERS = ['x-forwarded-for', 'x-real-ip'];
 
 /** The eight 16-bit groups of an IPv6 address that already passed net.isIPv6. */
@@ -35,12 +31,7 @@ function ipv6Groups(address) {
   );
 }
 
-/**
- * The network a visitor is counted under: an IPv4 address as it is, an IPv6 address by its /64,
- * because one customer holds a whole /64 and could otherwise use a new address for every request.
- * The result is itself a valid address, so counting it again changes nothing. Whatever is not an
- * address is returned unchanged.
- */
+/** An IPv6 address counts by its /64, because one customer holds a whole /64. */
 export function networkOf(address) {
   if (!net.isIPv6(address)) return address;
   const groups = ipv6Groups(address);
@@ -53,12 +44,7 @@ export function networkOf(address) {
   return `${network.join(':')}::`;
 }
 
-/**
- * @param {object} options
- * @param {string} options.trustedIpHeader  Lowercase header name, or '' when none is trusted.
- * @param {(event: string, fields: object) => void} [options.log]
- * @returns {(request) => string} the network the request's visitor is counted under
- */
+/** Returns a function from a request to the network its visitor is counted under. */
 export function createClientAddress({ trustedIpHeader, log = logEvent }) {
   let hasWarned = false;
 
