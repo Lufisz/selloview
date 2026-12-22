@@ -130,6 +130,16 @@ curl -s https://selloview.example.com/healthz
 curl -s -H 'Host: selloview.example.com' http://127.0.0.1:4330/healthz   # before HTTPS is set up
 ```
 
+Point a second monitor at `/healthz/figures` to hear when the figures stop updating. It answers `503`
+when the store has to be reconnected, or when five refreshes in a row failed (about ten minutes while a
+page or TV is open). Use it to send yourself a message, not to restart the service.
+
+What it cannot tell you:
+
+- A refresh that is only very slow is not reported.
+- After Shopify recovers, it keeps answering `503` until a page or TV is open again and one refresh works.
+- Restarting the service resets the count, so it says `ok` until five more refreshes fail.
+
 ## 6. First use
 
 1. Open `https://selloview.example.com/app`, enter your email and the code you receive.

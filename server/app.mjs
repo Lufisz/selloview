@@ -35,6 +35,7 @@ const DEFAULT_PUBLIC_DIR = path.resolve(
   'public',
 );
 const HEALTH_PATH = '/healthz';
+const FIGURES_HEALTH_PATH = '/healthz/figures';
 
 /** Without `registration` sign-up is closed; without `shopify` nothing ever contacts Shopify. */
 function createAppHandler({
@@ -65,6 +66,12 @@ function createAppHandler({
     } catch {
       return reply(response, 503, { status: 'unavailable' });
     }
+    return reply(response, 200, { status: 'ok' });
+  }
+
+  // For alerts only: a restart does not fix Shopify.
+  async function serveFiguresHealth(request, response) {
+    if (await shopify.isStoreFailing()) return reply(response, 503, { status: 'failing' });
     return reply(response, 200, { status: 'ok' });
   }
 
@@ -103,6 +110,8 @@ function createAppHandler({
     ...createShopifyRoutes(routeContext),
     [`GET ${HEALTH_PATH}`, serveHealth],
     [`HEAD ${HEALTH_PATH}`, serveHealth],
+    [`GET ${FIGURES_HEALTH_PATH}`, serveFiguresHealth],
+    [`HEAD ${FIGURES_HEALTH_PATH}`, serveFiguresHealth],
   ]);
 
   async function route(request, response) {

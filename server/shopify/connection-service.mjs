@@ -9,6 +9,7 @@ import { fetchShopLogo } from './shop-logo.mjs';
 import {
   discardAttemptsForWorkspace,
   readLink,
+  readLinkByShop,
   readWorkspaceOwnerEmail,
   removeLink,
 } from './links.mjs';
@@ -134,6 +135,14 @@ export function createShopifyService({
       const ownerEmail = readWorkspaceOwnerEmail(database, workspaceId);
       const { runtime } = await resolve(workspaceId, ownerEmail);
       return runtime ? runtime.logo.image : null;
+    },
+
+    async isStoreFailing() {
+      const link = isReady ? readLinkByShop(database, config.store) : null;
+      if (!link) return false;
+      const ownerEmail = readWorkspaceOwnerEmail(database, link.workspace_id);
+      const { runtime } = await resolve(link.workspace_id, ownerEmail);
+      return !runtime || runtime.cache.isFailing();
     },
 
     begin: connectFlow.begin,

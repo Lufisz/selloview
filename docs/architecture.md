@@ -93,7 +93,7 @@ Browser: `escapeHtml`, `hasOwn`, `money`, `percentChange`, `normaliseStore` (`sh
 - Everything that grows is bounded: pages of orders, request bodies, open pairing codes, open store connections, rate-limiter keys. An hourly purge (`housekeeping.mjs`) keeps the database small.
 - A screen writes its "last seen" time once a minute and renews its pairing once a day, not on every poll.
 - The date formatter is built once per time zone (a refresh of 10,000 orders went from 1.2 s to 0.16 s).
-- `/healthz` answers `ok` or `unavailable` for uptime monitors and container probes.
+- `/healthz` answers `ok` or `unavailable` for uptime monitors and container probes. `/healthz/figures` answers `ok` or `failing` for an alert when the store's figures stop updating.
 - SQL lives only in `accounts/`, `screens/screens.mjs` and `shopify/links.mjs` (plus Better Auth's own tables), so a different database touches those files only.
 
 **What it carries today.** Each limit is a named constant with a `// ceiling:` comment saying what it is and when to change it. `grep -rn "ceiling:" server` lists them. The numbers are estimates from the code, not benchmarks.
