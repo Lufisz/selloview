@@ -10,7 +10,7 @@ import {
   SIGN_OUT_PATH,
 } from './auth.mjs';
 
-const CODE_PATTERN = /^\d{6}$/;
+const CODE_PATTERN = /^\d{8}$/;
 const MAX_EMAIL_LENGTH = 254;
 // Every answer takes at least this long, so its timing never shows who has an account.
 // ceiling: work above this shows through, upgrade: raise it if the work takes tens of milliseconds

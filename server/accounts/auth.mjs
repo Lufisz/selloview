@@ -65,7 +65,7 @@ async function deliverCode(mailTransport, recipient, code) {
   }
 }
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = 8;
 const CODE_LIFETIME_SECONDS = 5 * 60;
 const CODE_ATTEMPTS = 3;
 const SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;

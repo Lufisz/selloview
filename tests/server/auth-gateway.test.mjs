@@ -48,8 +48,8 @@ test('a sign-in answer takes at least the minimum time, however quick the work b
       authStatus: 200,
       body: { email: 'a@example.test', type: 'sign-in' },
     },
-    { authPath: SIGN_IN_PATH, authStatus: 200, body: { email: 'a@example.test', otp: '123456' } },
-    { authPath: SIGN_IN_PATH, authStatus: 400, body: { email: 'a@example.test', otp: '123456' } },
+    { authPath: SIGN_IN_PATH, authStatus: 200, body: { email: 'a@example.test', otp: '12345678' } },
+    { authPath: SIGN_IN_PATH, authStatus: 400, body: { email: 'a@example.test', otp: '12345678' } },
   ];
   for (const { authPath, authStatus, body } of cases) {
     const { serve, replies } = gatewayAnswering(authStatus);

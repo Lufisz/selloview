@@ -40,7 +40,7 @@ test(
     assert.equal(sent.status, 200);
     assert.equal(handle.mailTransport.messages.length, 1);
     const code = handle.mailTransport.lastCodeFor(ALICE);
-    assert.match(code, /^\d{6}$/);
+    assert.match(code, /^\d{8}$/);
     assert.equal(sent.text.includes(code), false, 'the code is never returned to the browser');
 
     const storedValues = handle.database.prepare('SELECT value FROM verification').all();
@@ -153,7 +153,7 @@ test('too many wrong attempts invalidate the code even for the right value', htt
   const browser = createBrowser(handle.origin);
   await browser.requestCode(ALICE);
   const code = handle.mailTransport.lastCodeFor(ALICE);
-  const wrong = code === '000000' ? '111111' : '000000';
+  const wrong = code === '00000000' ? '11111111' : '00000000';
   for (let attempt = 0; attempt < 3; attempt += 1) {
     assert.equal((await browser.verifyCode(ALICE, wrong)).status, 400);
   }
@@ -171,7 +171,7 @@ test('an email that was never invited gets no code and no account', http, async 
   assert.equal(sent.status, 200, 'the response does not reveal who is invited');
   assert.equal(handle.mailTransport.messages.length, 0);
 
-  for (const guess of ['123456', '000000']) {
+  for (const guess of ['12345678', '00000000']) {
     const attempt = await browser.verifyCode(STRANGER, guess);
     assert.equal(attempt.status, 400);
   }

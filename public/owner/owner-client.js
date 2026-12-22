@@ -14,7 +14,7 @@ const SCREENS_URL = '/api/screens';
 const PAIR_SCREEN_URL = '/api/screens/pair';
 const REVOKE_SCREEN_URL = '/api/screens/revoke';
 
-const CODE_PATTERN = /^\d{6}$/;
+const CODE_PATTERN = /^\d{8}$/;
 const EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const MAX_EMAIL_LENGTH = 254;
 const PAIRING_CODE_PATTERN = /^[A-Z0-9]{8}$/;
@@ -35,7 +35,7 @@ export const ERROR_MESSAGES = Object.freeze({
   invalid_email: 'Enter the email address your invitation was issued for.',
   registration_closed: 'New accounts are not available yet. Existing owners can still sign in.',
   registration_full: 'The beta is at capacity. Existing owners can still sign in.',
-  invalid_format: 'Enter the 6-digit code from your email.',
+  invalid_format: 'Enter the 8-digit code from your email.',
   invalid_pairing_code:
     'That screen code did not work. Check the code on the TV; it may have expired or been used already.',
   invalid_pairing_format: 'Enter the 8-character code shown on the TV.',
@@ -62,7 +62,7 @@ export function parseEmail(text) {
   return email;
 }
 
-/** Six digits, ignoring spaces, or null. */
+/** Eight digits, ignoring spaces, or null. */
 export function parseCode(text) {
   if (typeof text !== 'string') return null;
   const code = text.replace(/\s+/g, '');
