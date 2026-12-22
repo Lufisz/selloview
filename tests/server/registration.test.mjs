@@ -1,5 +1,4 @@
-// Opt-in self-service registration over real HTTP, real Better Auth and real SQLite.
-// Mail delivery is the synthetic in-memory transport from tests/helpers/app-server.mjs.
+// Real HTTP, Better Auth and SQLite; mail is the in-memory transport.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuth } from '../../server/accounts/auth.mjs';
@@ -93,7 +92,7 @@ test('by default registration is closed and strangers cannot create accounts', h
   const sent = await browser.requestCode('new@example.test');
   assert.equal(sent.status, 200);
   assert.equal(handle.mailTransport.messages.length, 0, 'no code is mailed to a stranger');
-  const verified = await browser.verifyCode('new@example.test', '123456');
+  const verified = await browser.verifyCode('new@example.test', '12345678');
   assert.equal(verified.status, 400);
   assert.equal(countUsers(handle.database), 1);
 
@@ -115,7 +114,7 @@ test('a new address becomes an account only after the correct code', http, async
   assert.equal((await browser.requestCode(email)).status, 200);
   assert.equal(countUsers(handle.database), 0, 'requesting a code creates no account');
 
-  const wrong = await browser.verifyCode(email, '000000');
+  const wrong = await browser.verifyCode(email, '00000000');
   assert.equal(wrong.status, 400);
   assert.equal(countUsers(handle.database), 0, 'a wrong code creates no account');
   assert.equal((await browser.loadSession()).status, 401);
@@ -149,7 +148,7 @@ test('the account cap holds; existing owners still sign in at the cap', http, as
   const late = createBrowser(handle.origin);
   assert.equal((await late.requestCode('late@example.test')).status, 200);
   assert.equal(handle.mailTransport.messages.length, mailBefore);
-  assert.equal((await late.verifyCode('late@example.test', '123456')).status, 400);
+  assert.equal((await late.verifyCode('late@example.test', '12345678')).status, 400);
   assert.equal(countUsers(handle.database), 2);
 
   // Existing accounts, invited or self-registered, are unaffected.

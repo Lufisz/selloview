@@ -1,5 +1,4 @@
-// All Shopify responses in this file are SYNTHETIC test doubles injected through fetchImpl.
-// Nothing here contacts Shopify, uses real credentials or proves a live OAuth installation.
+// All Shopify responses are synthetic, injected through fetchImpl.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -85,8 +84,7 @@ function rotatingUpstream() {
   };
 }
 
-// An upstream that holds each refresh until the test calls release(), so a test can act while
-// the refresh is in flight without relying on timers.
+// Holds each refresh until release(), so a test can act while it is in flight.
 function gatedUpstream(respondAfterRelease) {
   const requested = Promise.withResolvers();
   const released = Promise.withResolvers();

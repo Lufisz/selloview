@@ -1,5 +1,3 @@
-// Pieces of the official Shopify SDK integration: the outbound bridge, grant validation and the
-// parsers for the OAuth redirect and callback. connect-flow.mjs and workspace-runtimes.mjs use them.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { shopifyApi, ApiVersion, LogSeverity } from '@shopify/shopify-api';
 import '@shopify/shopify-api/adapters/web-api';
@@ -12,15 +10,11 @@ export const MAX_QUERY_VALUE_LENGTH = 512;
 export const PENDING_ATTEMPT_TTL_MS = 5 * 60_000;
 const CALLBACK_QUERY_FIELDS = new Set(['code', 'hmac', 'host', 'shop', 'state', 'timestamp']);
 const REQUIRED_CALLBACK_FIELDS = ['code', 'hmac', 'shop', 'state', 'timestamp'];
-// Cookie names the SDK reads and writes. The signature covers "name=value", so a caller that
-// renames them on the wire must restore these exact names before handing the request back.
+// The signature covers "name=value", so renamed cookies must get these names back.
 export const STATE_COOKIE_NAMES = ['shopify_app_state', 'shopify_app_state.sig'];
 
-// ---------------------------------------------------------------------------------------------
-// SDK outbound bridge. The SDK has ONE process-wide fetch hook, so install a single bridge that
-// dispatches to the service-scoped bounded transport of the call that is currently running.
-// An SDK request made outside such a context is refused.
-// ---------------------------------------------------------------------------------------------
+// The SDK has one process-wide fetch hook, so this bridge sends each call to its own transport.
+// A request made outside such a call is refused.
 
 const fetchContext = new AsyncLocalStorage();
 
@@ -37,10 +31,7 @@ export function runWithBoundedFetch(boundedFetch, task) {
   return fetchContext.run(context, () => task(context));
 }
 
-/**
- * Official SDK client for a standalone, non-embedded app. `origin` is the exact public origin
- * whose host and scheme form the redirect URL Shopify sends the browser back to.
- */
+/** `origin` is the public origin Shopify sends the browser back to. */
 export function createShopifySdk({ clientId, clientSecret, origin }) {
   const parsedOrigin = new URL(origin);
   return shopifyApi({

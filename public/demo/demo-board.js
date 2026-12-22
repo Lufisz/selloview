@@ -1,6 +1,4 @@
-// The sample board as a view model, built from the demo fixtures. It does for the sample what
-// shared/board-model.js does for a real store snapshot, so one renderer draws both.
-// The demo shows net sales; the real board shows order value.
+// Builds the sample board from the fixtures. It shows net sales; the real board shows order value.
 import { money } from '../shared/format.js';
 
 const DEMO_CURRENCY = 'EUR';

@@ -1,8 +1,5 @@
-// Builds the sample dashboard as plain static files for any static host (GitHub Pages, Cloudflare
-// Pages). It copies only the files the sample server may serve, so nothing private can slip in.
-// Static hosts cannot send response headers, so the page carries its Content-Security-Policy itself.
-// When the site's origin is known (SAMPLE_SITE_ORIGIN) it also writes the share tags, a sitemap and
-// robots.txt, which all need absolute URLs.
+// Copies only what the sample server may serve, so nothing private slips in.
+// Static hosts cannot send headers, so the page carries its Content-Security-Policy itself.
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -1,5 +1,4 @@
-// Demo-only views. Everything here is sample content: the entry point (demo.js)
-// passes fixtures in as arguments, so this module imports no data itself.
+// Sample content only; demo.js passes the fixtures in.
 import { escapeHtml } from '../shared/format.js';
 import { renderBoard } from '../shared/board.js';
 import { buildDemoBoardModel } from './demo-board.js';

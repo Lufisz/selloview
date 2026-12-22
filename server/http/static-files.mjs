@@ -1,5 +1,3 @@
-// Small shared helpers for serving the public directory safely. Not a web framework:
-// each server still owns its routes, headers and responses.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -49,8 +47,7 @@ export function singleHeaderValue(rawHeaders, headerName) {
   return values[0].trim();
 }
 
-// Turns a request target into a decoded pathname.
-// Result: { pathname } or { rejection: 'bad_request' | 'not_found' }.
+// Returns { pathname } or { rejection: 'bad_request' | 'not_found' }.
 export function parseRequestPath(requestUrl) {
   if (
     typeof requestUrl !== 'string' ||
@@ -77,10 +74,7 @@ function isBelow(directory, candidate) {
   return candidate.startsWith(directory + path.sep);
 }
 
-// Finds the file a public path shows, or null. `allowedPaths` (a Set of public paths such as
-// '/tv/tv.js') must list the path, both as requested and after symlinks are resolved. Then, in
-// order: no empty/dot segments, no dotfiles, extension allowlist, lexical containment, and
-// containment of the symlink-resolved path inside the resolved public root.
+// Returns the file, or null. `allowedPaths` must list it before and after resolving symlinks.
 export async function findPublicFile(publicDir, requestedPath, allowedPaths) {
   if (!allowedPaths.has(requestedPath)) return null;
   const segments = requestedPath.split('/').slice(1);
@@ -109,10 +103,7 @@ export async function findPublicFile(publicDir, requestedPath, allowedPaths) {
   }
 }
 
-/**
- * Sends a file found by findPublicFile. Returns false, having sent nothing, when it can no longer
- * be read, so the caller can answer 404.
- */
+/** Returns false, having sent nothing, when the file can no longer be read. */
 export async function sendPublicFile(request, response, headers, file) {
   let body;
   try {

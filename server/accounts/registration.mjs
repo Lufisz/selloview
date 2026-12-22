@@ -1,9 +1,5 @@
-// Opt-in, capacity-capped self-service registration.
-//
-// Registration stays closed unless the operator sets SELLOVIEW_SELF_REGISTRATION=enabled together with
-// SELLOVIEW_REGISTRATION_MAX_ACCOUNTS. It adds no sign-up endpoint of its own: Better Auth's existing
-// email-code sign-in creates the account, and only after the emailed code was verified. This file
-// decides whether that creation is allowed and bounds how much public traffic can ask for it.
+// Opt-in registration. Better Auth creates the account only after the emailed code was verified;
+// this file decides whether that is allowed and limits how much public traffic can ask for it.
 import { createRateLimiter } from '../http/rate-limiter.mjs';
 
 const ENABLED_VALUE = 'enabled';
@@ -42,11 +38,6 @@ export const closedRegistration = Object.freeze({
   consumeNewAddressCode: () => ({ allowed: false, retryAfterSeconds: 1 }),
 });
 
-/**
- * @param {object} options
- * @param {import('node:sqlite').DatabaseSync} options.database
- * @param {{enabled: boolean, maxAccounts: number}} options.config
- */
 export function createRegistrationPolicy({ database, config }) {
   if (!config.enabled) return closedRegistration;
 
@@ -62,9 +53,7 @@ export function createRegistrationPolicy({ database, config }) {
     maxKeys: 1,
   });
 
-  // Verifications that may create accounts run one at a time, so the capacity check and the
-  // insert cannot interleave. This process is the only writer of new accounts besides the
-  // operator invite command, which is a separate short-lived process.
+  // One at a time, so the capacity check and the insert cannot interleave.
   let queue = Promise.resolve();
 
   function hasRoom() {

@@ -1,5 +1,3 @@
-// What the browser trusts and links to: server snapshots must pass validation before they are
-// drawn, and only the configured merchant's HTTPS admin pages become links.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSnapshot } from '../../server/metrics.mjs';

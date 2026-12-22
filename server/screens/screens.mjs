@@ -1,33 +1,23 @@
-// TV pairing challenges and display sessions.
-//
-// A TV page creates a challenge: a random secret kept in its HttpOnly cookie plus a short code
-// shown on screen. An owner submits the code; that only marks the challenge approved for the
-// owner's workspace. The approved challenge can then be exchanged exactly once, and only by the
-// holder of the challenge secret, for an opaque display-only credential.
-//
-// Credentials look like `<id>.<secret>`. Only a SHA-256 hash of the secret is stored, and it is
-// compared in constant time. Nothing here reads an owner or workspace id from a browser.
+// The TV shows a short code but is identified by the secret in its cookie. An approved code can be
+// exchanged once, and only with that secret. Only hashes of secrets are stored.
 import crypto from 'node:crypto';
 import { inTransaction } from '../accounts/private-database.mjs';
 import { constantTimeEqual, sha256Hex } from '../hashing.mjs';
 
 export const CHALLENGE_LIFETIME_MS = 5 * 60 * 1000;
 export const DISPLAY_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-// ceiling: 200 pairing codes open at once for the whole server (about 40 screens pairing per
-// minute), upgrade: per-address caps when a large fleet starts at the same time
+// ceiling: 200 open pairing codes for the whole server, upgrade: per-address caps for a large fleet
 export const MAX_OPEN_CHALLENGES = 200;
 export const MAX_SCREENS_PER_WORKSPACE = 10;
 const MAX_SCREEN_NAME_LENGTH = 40;
 
 const LAST_SEEN_WRITE_INTERVAL_MS = 60 * 1000;
-// A screen in use keeps its pairing: at most once a day, activity moves the expiry back to a
-// full 30 days ahead. Only a screen that stays off for 30 days has to be paired again.
+// Activity moves the expiry back to a full 30 days, at most once a day.
 const RENEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const ID_BYTES = 16;
 const SECRET_BYTES = 32;
 const CODE_ATTEMPTS_PER_CREATION = 5;
-// 32 symbols without look-alikes (no 0/O, 1/I): 8 symbols is 40 bits. 32 divides 256, so
-// `byte % 32` in generateCode picks every symbol equally often; keep the length a power of two.
+// No look-alikes (0/O, 1/I). Keep the length a power of two, so `byte % 32` stays unbiased.
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 const CREDENTIAL_PATTERN = /^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
@@ -117,10 +107,7 @@ export function purgeExpiredScreens(database, nowMs = Date.now()) {
   database.prepare('DELETE FROM display_session WHERE expires_at <= ?').run(nowMs);
 }
 
-/**
- * Creates a pending challenge. Returns null while too many challenges are open, so storage
- * stays bounded however many anonymous pages ask.
- */
+/** Returns null while too many challenges are open, so storage stays bounded. */
 export function createChallenge(database) {
   const nowMs = Date.now();
   const open = database
@@ -175,7 +162,7 @@ export function discardChallenge(database, credentialText) {
 }
 
 /**
- * Owner approval. Wrong, expired and already-approved codes are indistinguishable.
+ * Wrong, expired and already approved codes get the same answer.
  * @returns {'ok' | 'invalid_code' | 'screen_limit'}
  */
 export function approveChallenge(database, { workspaceId, code, screenName }) {
@@ -204,8 +191,7 @@ export function approveChallenge(database, { workspaceId, code, screenName }) {
 }
 
 /**
- * Turns an approved challenge into a display session, once. The delete decides the race: only
- * the caller that removes the row creates the session.
+ * Works once: only the caller that deletes the challenge row creates the session.
  * @returns {{status: 'ok', credential: string, expiresAt: number} | {status: 'pending' | 'invalid'}}
  */
 export function exchangeChallenge(database, credentialText) {
@@ -266,10 +252,7 @@ export function recordDisplaySeen(database, session) {
     .run(nowMs, session.id);
 }
 
-/**
- * Pushes an active session's expiry to 30 days from now, at most once a day.
- * @returns {number|null} the new expiry when renewed, else null (not due, or revoked meanwhile)
- */
+/** Returns the new expiry, or null when it is not due or the session was revoked. */
 export function renewDisplaySession(database, session, nowMs = Date.now()) {
   const renewedExpiry = nowMs + DISPLAY_LIFETIME_MS;
   if (renewedExpiry - session.expires_at < RENEW_INTERVAL_MS) return null;

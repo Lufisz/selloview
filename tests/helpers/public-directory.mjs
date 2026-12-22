@@ -1,5 +1,4 @@
-// A throwaway "public" directory for the static-file tests, next to things that must never be
-// served from it: a file outside it, a private subdirectory, dotfiles and symlinks that escape.
+// A throwaway public directory next to files that must never be served from it.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -17,9 +17,9 @@ Outside the process there are two services: Shopify's Admin API (read-only Graph
 
 What is kept where:
 
-- **SQLite file:** accounts, sessions, sign-in rate limits, workspaces, screens, store links.
+- **SQLite file:** accounts, sessions, sign-in rate limits per address, workspaces, screens, store links.
 - **One encrypted grant file per connected store:** the Shopify credentials.
-- **Memory only:** store figures, logos and the pairing rate limiters. All of it is rebuilt on demand after a restart.
+- **Memory only:** store figures, logos, and the rate limiters for pairing and for codes per owner. All of it is rebuilt on demand after a restart.
 
 ## How a request is handled
 
@@ -105,6 +105,7 @@ Browser: `escapeHtml`, `hasOwn`, `money`, `percentChange`, `normaliseStore` (`sh
 | Refreshes at once (`MAX_CONCURRENT_REFRESHES`, `workspace-runtimes.mjs`) | 2, about 60 stores kept fresh at 4 s a refresh | stores turn stale while the server is otherwise idle: raise it |
 | Screens polling (`DISPLAY_POLL_SECONDS`, `screen-routes.mjs`) | about 1,000 screens at 10 s, 100 requests a second | raise the pace value (every screen follows within one poll), then answer unchanged boards from a cache |
 | Stores held in memory (`workspace-runtimes.mjs`) | about 20 KB each plus a logo up to 1 MiB | thousands of stores are linked: evict idle ones |
+| Sign-in codes per owner (`CODES_PER_OWNER`, `accounts/auth.mjs`) | 5 in 15 minutes, at most 3 of them for one address | owners are locked out by strangers with many addresses: remember the browsers they signed in with |
 | Open pairing codes (`MAX_OPEN_CHALLENGES`, `screens.mjs`) | 200, about 40 screens pairing a minute | a large fleet starts at once: per-address caps |
 | Open store connections (`MAX_OPEN_ATTEMPTS`, `links.mjs`) | 50 | many owners connect at once: per-workspace caps |
 | The hourly purge (`housekeeping.mjs`) | one synchronous pass: about 15 ms to scan 500,000 live rows, 0.4 s to delete 500,000 expired ones | the pause shows up: delete in batches |

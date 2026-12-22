@@ -1,5 +1,3 @@
-// The rules for where private data may live and how it must look on disk. The database file and
-// the Shopify grant files both depend on them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

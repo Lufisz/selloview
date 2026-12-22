@@ -1,4 +1,4 @@
-// Pure HTML for the owner's store connection on the owner page. Every dynamic value is escaped here.
+// Every dynamic value is escaped here.
 import { escapeHtml, formatDateTime } from '../shared/format.js';
 import { actionButton, messageHtml, statusDot } from '../shared/ui.js';
 import { renderBoard } from '../shared/board.js';
@@ -33,12 +33,7 @@ function syncSummary(connection, snapshot) {
   return `These are the last successful figures, from ${updated}. The latest read failed or is overdue, so they may be out of date.`;
 }
 
-/**
- * Open state for a native <details>. `userChoices` maps a details key to what the owner last
- * chose, so a background re-render does not close a panel being used. `fallback` is the state
- * before any choice; `forced` keeps a panel open while it holds a pending decision.
- * @param {Map<string, boolean>|undefined} userChoices
- */
+/** The owner's last choice wins over `fallback`; `forced` keeps a pending decision open. */
 export function detailsOpenAttribute(userChoices, key, { fallback = false, forced = false } = {}) {
   if (forced) return ' open';
   const hasChoice = userChoices instanceof Map && userChoices.has(key);
@@ -78,10 +73,7 @@ function disconnectHtml({ confirming, busy }) {
   </div>`;
 }
 
-/**
- * How the connected store is doing. Healthy is only claimed for a successful, fresh read;
- * a first read in progress is neutral; anything else (stale, failed, overdue) is a warning.
- */
+/** Healthy is only claimed for a successful, fresh read. */
 function connectedHealth(connection, snapshot) {
   const syncState = connection.sync?.state;
   if (syncState === 'loading' || !connection.sync) {

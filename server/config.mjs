@@ -1,5 +1,4 @@
-// Operator configuration for the app server and the admin CLI, read from environment variables.
-// Everything unsafe or missing throws; nothing falls back to a default location or secret.
+// Anything unsafe or missing throws; nothing falls back to a default location or secret.
 import { DatabaseSync } from 'node:sqlite';
 import { parseDatabasePath } from './accounts/private-database.mjs';
 
@@ -10,10 +9,7 @@ const MIN_SECRET_LENGTH = 32;
 const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const HEADER_NAME_PATTERN = /^[a-z][a-z0-9-]{1,63}$/;
 
-// These settings were called BETA_* and then METRICTV_* before the project became Selloview. A
-// leftover one stops the server and the admin CLI: an environment file that is only half renamed
-// would otherwise run with the old half silently ignored (a missing secret is caught, an ignored
-// port or proxy header is not).
+// Old names of these settings. A leftover one stops the start instead of being ignored.
 // Temporary: delete this table once no deployment still sets the old names.
 const SETTING_NAMES = Object.freeze([
   'DB_PATH',
@@ -54,8 +50,7 @@ function assertNoRenamedSettings(env) {
   }
 }
 
-// Better Auth's SQLite adapter calls statement.columns(), which node:sqlite has from Node 22.16.
-// An older Node starts and then fails on the first sign-in from inside the library, so refuse here.
+// Better Auth's SQLite adapter needs statement.columns(), which node:sqlite has from Node 22.16.
 export function assertSupportedRuntime(Database = DatabaseSync) {
   const probe = new Database(':memory:');
   const hasColumns = typeof probe.prepare('SELECT 1').columns === 'function';

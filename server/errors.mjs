@@ -1,5 +1,4 @@
-// Errors that carry a stable, secret-free `code`. Callers compare, log or show the code; the
-// message is for the operator and may be more detailed.
+// The `code` is stable and safe to show or log; the message is for the operator.
 export class CodedError extends Error {
   constructor(code, message = code) {
     super(message);

@@ -1,5 +1,3 @@
-// Who a visitor is for the per-address rate limits: the network they are counted under, where the
-// address comes from, and the log line for a proxy whose header is not trusted. Data is SYNTHETIC.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';

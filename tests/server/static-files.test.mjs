@@ -32,8 +32,7 @@ test('a header counts only when it was sent exactly once and is not comma-joined
   assert.equal(singleHeaderValue(['A', ' 1 '], 'a'), '1');
 });
 
-// Stands for a list that names every file, so the tests below show the file system rules hold on
-// their own (containment, hidden files, types, size, symlinks), not because a list masked them.
+// Lists every file, so these tests show the file system rules hold on their own.
 const EVERY_PATH = { has: () => true };
 
 // The file a request target resolves to inside `publicDir`, or null.
@@ -85,8 +84,7 @@ test('symlinks cannot disguise hidden files, forbidden types or unlisted entry p
   for (const name of ['.hidden-source.js', 'private.txt', 'blocked.html', 'styles.css']) {
     await writeFile(join(publicDirectory, name), 'Synthetic test fixture only.');
   }
-  // Everything is listed except /blocked.html, so the hidden file and the forbidden type are
-  // refused by the file system rules and the entry point by the list.
+  // Only /blocked.html is unlisted, so the other two are refused by the file system rules.
   const listed = new Set([
     '/hidden-alias.js',
     '/.hidden-source.js',

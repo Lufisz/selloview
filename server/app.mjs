@@ -1,10 +1,4 @@
-// The Selloview app: invite-only owner login (Better Auth), owner session view, logout,
-// per-workspace appearance settings, TV pairing with revocable display sessions, and the optional,
-// workspace-scoped Shopify store connection. It serves its own pages and the shared presentation
-// files, and it never shows demo data. Loopback only: a tunnel or proxy in front is the operator's
-// separate, explicitly approved step.
-//
-// This file only routes: checks the Host, then hands the request to the module that owns the path.
+// Checks the Host, then hands each request to the module that owns its path.
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,17 +36,7 @@ const DEFAULT_PUBLIC_DIR = path.resolve(
 );
 const HEALTH_PATH = '/healthz';
 
-/**
- * @param {object} dependencies
- * @param {ReturnType<typeof import('./accounts/auth.mjs').createAuth>} dependencies.auth
- * @param {import('node:sqlite').DatabaseSync} dependencies.database
- * @param {{origin: string, secret: string, trustedIpHeader?: string}} dependencies.config
- * @param {{configured: boolean}} dependencies.mailTransport
- * @param {ReturnType<typeof import('./accounts/registration.mjs').createRegistrationPolicy>} [dependencies.registration]
- *   Defaults to closed (invite-only).
- * @param {ReturnType<typeof createShopifyService>} [dependencies.shopify]
- *   Defaults to a service that reports "setup required" and never contacts Shopify.
- */
+/** Without `registration` sign-up is closed; without `shopify` nothing ever contacts Shopify. */
 function createAppHandler({
   auth,
   database,
@@ -74,8 +58,7 @@ function createAppHandler({
     return sendJson(response, responseHeaders, status, body, extraHeaders);
   }
 
-  // For uptime monitors and container probes: up or down, nothing else. Reading the schema
-  // version proves the database file is still readable.
+  // Reading the schema version proves the database file is still readable.
   function serveHealth(request, response) {
     try {
       database.prepare('PRAGMA user_version').get();

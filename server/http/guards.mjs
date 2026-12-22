@@ -1,5 +1,4 @@
-// Request guards shared by the app routes: exact-origin checks, bounded JSON bodies, JSON
-// responses. Duplicate or comma-joined security headers are rejected, never merged.
+// Duplicate or comma-joined security headers are rejected, never merged.
 import { CodedError } from '../errors.mjs';
 import { createSecurityHeaders, rawHeaderValues, singleHeaderValue } from './static-files.mjs';
 
@@ -106,10 +105,7 @@ export function readCookie(request, name, valuePattern = COOKIE_VALUE_PATTERN) {
   return values.length === 1 && valuePattern.test(values[0]) ? values[0] : null;
 }
 
-/**
- * Set-Cookie text for a host-only, HttpOnly cookie; an empty value clears it. SameSite=Strict
- * unless the cookie has to come back with a cross-site navigation (the Shopify callback).
- */
+/** An empty value clears the cookie. Only the Shopify callback needs less than SameSite=Strict. */
 export function buildCookie({
   name,
   value,
