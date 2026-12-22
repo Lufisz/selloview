@@ -125,7 +125,6 @@ test('days that were not read are left out, never drawn or compared as zero', ()
     assert.equal(current.valueCents, 2400, 'what was read is still counted');
     assert.deepEqual(previous, { valueCents: 0, orders: 0, averageCents: 0 });
     assert.deepEqual(capped.charts[period].previous, []);
-    // Part of 1 October is missing, so 2 October is the first day that is certain.
     assert.equal(capped.charts[period].current[0].date, '2026-10-02');
     assert.equal(capped.charts[period].current.at(-1).date, '2026-10-20');
   }
