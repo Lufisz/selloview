@@ -159,3 +159,14 @@ test('label helpers', () => {
     assert.equal(formatPeriodLabel(label), label, 'an impossible date is shown unchanged');
   }
 });
+
+test('order counts say which orders they cover', () => {
+  const notes = (ordersComplete) => {
+    const { coverage } = snapshotFixture();
+    const snapshot = snapshotFixture({ coverage: { ...coverage, ordersComplete } });
+    const model = buildStoreBoardModel(boardInput({ snapshot }));
+    return [model.metrics[3].note, model.orders.note];
+  };
+  assert.deepEqual(notes(true), ['0 over 24h · Last 60 days', 'Last 60 days']);
+  assert.deepEqual(notes(false), ['0 over 24h · Newest orders only', 'Newest orders only']);
+});

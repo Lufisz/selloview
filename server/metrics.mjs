@@ -456,10 +456,11 @@ function buildAttention({ raw, domain, overdueCount, inventory }) {
     });
   }
   if (overdueCount) {
+    const scope = raw.ordersComplete ? `Last ${HISTORY_DAYS} days` : 'Newest orders only';
     items.push({
       id: 'overdue',
       title: `${overdueCount} ${pluralize(overdueCount, 'order', 'orders')} waiting over 24h`,
-      description: `Paid or partly paid · Last ${HISTORY_DAYS} days`,
+      description: `Paid or partly paid · ${scope}`,
       url: `https://${domain}/admin/orders`,
     });
   }
