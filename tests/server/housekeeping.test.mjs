@@ -1,5 +1,4 @@
-// Expired rows are deleted on a timer, not on every request. Real SQLite, synthetic rows: each
-// table gets one row that can never be used again and one that still can.
+// Each table gets one row that can never be used again and one that still can.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openInitializedDatabase } from '../../server/accounts/accounts.mjs';

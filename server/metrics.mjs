@@ -1,5 +1,4 @@
-// Pure metric calculation. "Order value" = sum of currentTotalPriceSet, nothing more.
-// Input is RawShopData from server/shopify/shop-data.mjs; output is the snapshot documented below.
+// "Order value" is the sum of currentTotalPriceSet, nothing more.
 import { CodedError } from './errors.mjs';
 import { HISTORY_DAYS, validateStore } from './shopify/shop-data.mjs';
 
@@ -85,9 +84,7 @@ function parseInstant(text) {
 
 const formatterByTimeZone = new Map();
 
-// A snapshot reads the local date of every order several times and building a formatter is slow
-// (a refresh of 10,000 orders stalled the server for over a second), so each time zone's formatter
-// is built once and reused.
+// Reused, because a formatter per order stalled the server for a second on 10,000 orders.
 function getFormatter(timeZone) {
   const knownFormatter = formatterByTimeZone.get(timeZone);
   if (knownFormatter) return knownFormatter;
@@ -202,10 +199,7 @@ function assertShopMetadata(shop) {
   if (plan && typeof plan.publicDisplayName !== 'string') throw new MetricsError('bad_shape');
 }
 
-/**
- * Keeps non-test, non-cancelled orders, validates currency/date/amount, newest first.
- * @returns {PreparedOrder[]}
- */
+/** Keeps orders that are neither test nor cancelled, newest first. @returns {PreparedOrder[]} */
 function prepareOrders(rawOrders, currency) {
   const prepared = [];
   for (const order of rawOrders) {
@@ -254,8 +248,7 @@ function summarizeTotals(valueCents, orderCount) {
   };
 }
 
-// Orders on `date` at or before the same local clock time as `cutoffMs`.
-// Wall-clock comparison also works when that day had a missing/repeated DST hour.
+// By local clock time, which also works on a day with a missing or repeated DST hour.
 function summarizeSameLocalTime(orders, date, cutoffMs, timeZone) {
   const formatter = getFormatter(timeZone);
   const cutoffClock = millisecondsIntoLocalDay(cutoffMs, formatter);
@@ -473,9 +466,8 @@ function buildRecentOrders(orders, domain) {
 }
 
 /**
- * Builds the dashboard snapshot from raw Shopify data. Throws MetricsError on any invalid input.
+ * Throws MetricsError on any invalid input.
  * @param {import('./shopify/shop-data.mjs').RawShopData} raw
- * @param {Date} now
  * @returns {Snapshot}
  */
 export function buildSnapshot(raw, now = new Date()) {

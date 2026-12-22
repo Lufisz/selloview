@@ -181,9 +181,7 @@ function pairFormHtml(draft) {
 function screensSectionHtml(state) {
   const { screens, userChoices } = state;
   const pairedCount = screens.status === 'ready' ? screens.items.length : 0;
-  // With nothing paired the form is the main task; once a screen exists it folds away
-  // unless the owner opened it or a message about it needs to be seen.
-  // A pairing error must be seen next to the fields it is about, so it opens the form.
+  // The form folds away once a screen is paired, unless a message in it needs to be seen.
   const hasPairError = state.pairTone === 'error' && Boolean(state.pairMessage);
   const open = detailsOpenAttribute(userChoices, 'add-screen', {
     fallback: pairedCount === 0,

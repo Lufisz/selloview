@@ -1,5 +1,4 @@
-// Operator-side account administration. Used by scripts/admin.mjs and tests; never
-// reachable from HTTP.
+// Account administration for the operator CLI; never reachable from HTTP.
 import { getMigrations } from 'better-auth/db/migration';
 import { createAuth, createAuthOptions } from './auth.mjs';
 import { applyWorkspaceSchema, ensureWorkspace } from './workspaces.mjs';
@@ -83,10 +82,7 @@ export function openInitializedDatabase(databasePath) {
   return database;
 }
 
-/**
- * Registers one exact email as an owner and creates its workspace. No email is sent: the owner
- * later requests a code on the sign-in page. Re-inviting an existing owner changes nothing.
- */
+/** Sends no email. Re-inviting an existing owner changes nothing. */
 export async function inviteOwner({ database, secret, origin, email: rawEmail }) {
   const email = normalizeInviteEmail(rawEmail);
   const auth = createAuth({
@@ -119,12 +115,8 @@ export async function revokeOwnerSessions({ database, secret, origin, email: raw
 }
 
 /**
- * Deletes an owner and everything that hangs off the account: sign-ins, workspace, settings, paired
- * screens, store link and pending Shopify attempts. The address is uninvited again.
- *
- * `removeGrant(workspaceId)` deletes the stored Shopify credentials. It runs first, so when it
- * fails the owner is untouched and the command can be run again. It is null when the Shopify
- * settings are not set, which is only acceptable for a workspace that never linked a store.
+ * `removeGrant` runs first, so a failed removal leaves the owner untouched and can be repeated.
+ * It may be null only for a workspace that never linked a store.
  */
 export async function removeOwner({ database, secret, origin, email: rawEmail, removeGrant }) {
   const email = normalizeInviteEmail(rawEmail);

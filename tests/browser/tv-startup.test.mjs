@@ -1,5 +1,4 @@
-// Start the actual TV controller with synthetic HTTP responses and an older-browser API surface.
-// This catches startup failures that isolated renderer and API tests cannot see.
+// Starts the real controller on an older-browser API surface.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -54,8 +53,7 @@ test('a paired TV renders the real board without Object.hasOwn, replaceAll or Ab
   assert.match(result.html, /board-tv/);
   assert.match(result.html, /Order value/);
   assert.match(result.html, /dark-board/);
-  // Display-only: order numbers are shown as plain text, but no admin links, store domain,
-  // controls or owner management.
+  // Order numbers only: no admin links, store domain or owner controls.
   assert.doesNotMatch(result.html, /href="https?:/);
   assert.doesNotMatch(result.html, /myshopify|admin\.shopify|data-action|<select|<input/);
   assert.match(result.html, /Latest orders/);

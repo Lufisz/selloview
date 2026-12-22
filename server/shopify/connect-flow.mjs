@@ -1,10 +1,5 @@
-// Connecting a store: the owner starts Shopify's authorization, Shopify sends the browser back with a
-// code, and the resulting grant is stored for the workspace that started it.
-//
-// The callback is a cross-site navigation, so the owner's SameSite=Strict session cookie is absent
-// by design. The browser proves itself with what only it holds instead: the SDK's signed state
-// cookies, and a short-lived binding cookie whose hash is stored with a single-use attempt. Every
-// refusal looks the same to the caller; the browser is shown one fixed failure page.
+// Shopify's callback is a cross-site navigation, so the owner's Strict session cookie is absent.
+// The browser proves itself with the SDK's signed state and a single-use binding cookie instead.
 import crypto from 'node:crypto';
 import {
   PENDING_ATTEMPT_TTL_MS,
@@ -31,15 +26,12 @@ import {
   workspaceIsOwnedBy,
 } from './links.mjs';
 
-// The redirect URL registered in each operator's Shopify app. The path is part of that
-// registration, so it never changes.
+// Registered in each operator's Shopify app, so the path never changes.
 export const SHOPIFY_CALLBACK_PATH = '/auth/beta/shopify/callback';
 
 const START_RATE_LIMIT = { limit: 6, windowMs: 60_000 };
 
-// Dedicated cookie names: the SDK's defaults would collide with other OAuth cookies when services
-// share a hostname (browsers key cookies by host, not by port). The names keep their original
-// prefix so an authorization that is in flight during an upgrade still completes.
+// The SDK's default names would collide with other apps on the same host.
 const OAUTH_STATE_COOKIE_SUFFIXES = Object.freeze(['metrictv_beta_oauth_state', '.sig']);
 const BINDING_COOKIE_BASE = 'metrictv_beta_oauth_bind';
 
@@ -58,18 +50,6 @@ function readSdkStateCookies(setCookieHeaders) {
   return { state, signature };
 }
 
-/**
- * @param {object} options
- * @param {import('node:sqlite').DatabaseSync} options.database
- * @param {{store: string, clientId: string}} options.config  From loadShopifyConfig.
- * @param {string} options.origin  Exact public origin.
- * @param {boolean} options.isReady  False while the operator has not configured Shopify.
- * @param {(email: string) => boolean} options.isAllowedOwner
- * @param {object} options.shopify  Official SDK client from createShopifySdk.
- * @param {Function} options.boundedFetch  Transport from createShopifyFetch for the store.
- * @param {ReturnType<import('./workspace-runtimes.mjs').createWorkspaceRuntimes>} options.runtimes
- * @param {() => number} options.now
- */
 export function createConnectFlow({
   database,
   config,
@@ -89,8 +69,7 @@ export function createConnectFlow({
   const callbackUrl = `${origin}${SHOPIFY_CALLBACK_PATH}`;
   const startLimiter = createRateLimiter(START_RATE_LIMIT);
 
-  // Only sent back to the callback path, and with SameSite=Lax: Shopify's redirect is a cross-site
-  // navigation, which a Strict cookie would not survive.
+  // SameSite=Lax, because Shopify's redirect is a cross-site navigation.
   function callbackCookie(name, value) {
     return buildCookie({
       name,
@@ -113,9 +92,7 @@ export function createConnectFlow({
 
   // ---- starting -------------------------------------------------------------------------------
 
-  // Asks the SDK for the authorization URL and its signed state cookies. Returns
-  // { status: 'ok', authorization, sdkCookies }, or a denial status when the SDK fails or answers
-  // with anything else than a redirect.
+  // Returns { status: 'ok', authorization, sdkCookies } or a denial status.
   async function startSdkAuthorization(userAgent) {
     // The SDK reads only the user agent from this request; its URL is never served.
     const sdkRequest = new Request(`${origin}/api/shopify/start`, {
@@ -235,8 +212,7 @@ export function createConnectFlow({
     if (!ownerStillAllowed(attempt)) {
       // Signed out while the grant was being written: undo it completely.
       removeLink(database, attempt.workspace_id);
-      // A grant file that could not be removed stays encrypted and unused until the next connect
-      // replaces it, but the operator should know about it.
+      // The leftover file stays encrypted and unused, but the operator should know about it.
       await runtime.manager.disconnect().catch((error) => {
         logEvent('grant_cleanup_failed', {
           workspaceId: attempt.workspace_id,
@@ -249,11 +225,7 @@ export function createConnectFlow({
     return true;
   }
 
-  /**
-   * Finishes the flow for a browser that arrives from Shopify. Returns true only when a grant
-   * was stored for the workspace that started this exact attempt. Every refusal is the same
-   * `false`; the caller shows one fixed failure page.
-   */
+  /** True only when a grant was stored. Every refusal is the same `false`. */
   async function complete(request) {
     if (!isReady) return false;
     const query = parseQuery(request.url ?? '');
@@ -263,8 +235,7 @@ export function createConnectFlow({
     if (attempt.expires_at <= now()) return false;
     if (query.get('shop') !== attempt.shop || attempt.shop !== config.store) return false;
 
-    // The owner's SameSite=Strict cookie is not sent on this cross-site navigation, so the
-    // browser proves itself with the short-lived binding cookie instead.
+    // Stands in for the owner's session cookie, which is not sent here.
     const bindingSecret = readCookie(request, bindingCookieName);
     if (!bindingSecret || !constantTimeEqual(sha256Hex(bindingSecret), attempt.binding_hash)) {
       return false;

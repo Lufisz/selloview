@@ -1,6 +1,4 @@
-/* Selloview: one quiet palette, one spacing rhythm, no UI framework.
-   Shared by every page: tokens, base elements, buttons, forms, header and the dark theme.
-   The board is in board.css; each page has its own stylesheet next to its HTML. */
+/* Shared by every page. The board is in board.css; each page has its own stylesheet. */
 :root {
   --paper: #f6f7f4;
   --surface: #fff;
@@ -42,8 +40,7 @@ body {
   font-display: swap;
   src: url('/fonts/archivo-latin.woff2') format('woff2');
 }
-/* Product pages use Archivo and always reserve scrollbar space, so a long page and a short page
-   place the header at the same x position. TV screens keep their display font and full width. */
+/* Reserves scrollbar space, so the header does not move between long and short pages. */
 html {
   scrollbar-gutter: stable;
 }
@@ -412,9 +409,7 @@ input[aria-invalid] {
     scroll-behavior: auto !important;
   }
 }
-/* Dark theme. The owner and TV pages set data-theme on <body>; the sample app marks the board
-   itself with .dark-board (board.css). The page tokens come second on purpose: where both rules
-   match, they win. */
+/* Where both rules match, the page tokens win because they come second. */
 body:has(.dark-board) {
   background: #18221e;
 }

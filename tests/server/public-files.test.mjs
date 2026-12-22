@@ -1,6 +1,4 @@
-// Each server may serve only the files listed for it in server/http/public-files.mjs, so a file
-// added to public/ stays private until someone lists it. These tests tie the lists to what the
-// pages really load: a list cannot silently grow, shrink or point at a missing file.
+// Ties the lists of servable files to what the pages really load.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

@@ -1,10 +1,5 @@
-// What the server keeps in memory for each linked store: its grant (an encrypted file and the manager
-// that renews it), its figures (the snapshot cache) and its logo. A runtime is created on first use
-// and kept until the store is disconnected.
-//
-// This is also the one place that decides when stores refresh. Nothing here runs on a timer: a
-// store is refreshed when someone reads it and its figures are due, so stores nobody is watching
-// cost nothing.
+// Nothing here runs on a timer: a store refreshes only when someone reads it, so stores nobody is
+// watching cost nothing.
 import { createAdminRunner } from './admin-runner.mjs';
 import { createGrantManager } from './grant-manager.mjs';
 import { setLinkState } from './links.mjs';
@@ -12,25 +7,13 @@ import { createShopSnapshotCache, toSafeErrorCode } from './snapshot-cache.mjs';
 import { createWorkspaceTokenStore } from './token-store.mjs';
 import { logEvent } from '../log.mjs';
 
-// ceiling: 2 refreshes at once, which keeps about 60 stores fresh if each refresh takes 4 s,
-// upgrade: raise it when stores turn stale while the server is otherwise idle
+// ceiling: 2 refreshes at once, about 60 stores at 4 s each, upgrade: raise it if stores turn stale
 const MAX_CONCURRENT_REFRESHES = 2;
 // A logo rarely changes: check once a day, and retry sooner when a read failed.
 const LOGO_RECHECK_MS = 24 * 60 * 60 * 1000;
 const LOGO_RETRY_MS = 30 * 60 * 1000;
 
-/**
- * @param {object} options
- * @param {import('node:sqlite').DatabaseSync} options.database
- * @param {{store: string, clientId: string, tokenDirectory: string, encryptionKey: Buffer}} options.config
- *   From loadShopifyConfig, once it is ready.
- * @param {object} options.shopify  Official SDK client from createShopifySdk.
- * @param {Function} options.boundedFetch  Transport from createShopifyFetch for the store.
- * @param {Function} options.fetchImpl
- * @param {() => number} options.now
- * @param {number} options.refreshIntervalMs  How long figures count as current.
- * @param {Function} options.fetchLogo
- */
+/** `refreshIntervalMs` is how long figures count as current. */
 export function createWorkspaceRuntimes({
   database,
   config,
@@ -41,14 +24,12 @@ export function createWorkspaceRuntimes({
   refreshIntervalMs,
   fetchLogo,
 }) {
-  // ceiling: a runtime stays in memory until its store is disconnected (about 20 KB plus a logo of
-  // up to 1 MiB), upgrade: evict idle runtimes once thousands of stores are linked
+  // ceiling: every linked store stays in memory (up to about 1 MiB), upgrade: evict idle runtimes
   const runtimes = new Map();
   let activeRefreshes = 0;
 
   function handleGrantChange(runtime, { state }) {
-    // Any credential change makes cached figures untrustworthy; late collector results from
-    // before the change are dropped by the cache's generation counter.
+    // The cached figures belong to the old credentials.
     runtime.cache.clear();
     runtime.lastTriggeredAt = null;
     if (state === 'reconnect_required') {

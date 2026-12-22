@@ -1,9 +1,5 @@
-// What a television may see of a store: board figures, a short order feed and stock alerts.
-//
-// The full snapshot also holds Shopify admin links and the shop's domain for the signed-in
-// owner. A paired TV is a lower-trust device (a permanent cookie, a shared room), so those are
-// removed here on the server instead of being hidden by the page. Orders keep only their
-// number, time, amount and status: what a fulfillment screen needs, and no customer details.
+// A paired TV is a lower-trust device, so admin links, the shop's domain and customer details are
+// removed here on the server instead of being hidden by the page.
 
 function projectOrder(order) {
   return {
@@ -15,16 +11,11 @@ function projectOrder(order) {
   };
 }
 
-/**
- * @param {import('../metrics.mjs').Snapshot} snapshot
- * @param {{state: string, lastSuccessAt: string|null}} sync
- * @param {string|null} logoVersion  set when the store has a logo the TV can load
- */
+/** `logoVersion` is set when the store has a logo the TV can load. */
 export function projectBoardForDisplay(snapshot, sync, logoVersion = null) {
   return {
     source: snapshot.source,
-    // No domain, no plan: the TV needs the name (and logo) for its heading, the rest for
-    // formatting. The logo itself is served by Selloview, so no Shopify address goes to the TV.
+    // No domain or plan. Selloview serves the logo itself, so no Shopify address reaches the TV.
     shop: {
       name: snapshot.shop.name,
       currency: snapshot.shop.currency,

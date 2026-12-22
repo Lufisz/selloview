@@ -1,5 +1,3 @@
-// Small DOM controllers for the sample app: toast, dialog and full screen. Browser only;
-// demo.js creates them once and calls them from its event handlers.
 import { escapeHtml } from '../shared/format.js';
 
 /** Toast message box. */
@@ -13,10 +11,7 @@ export function createToast(element, durationMs = 3500) {
   };
 }
 
-/**
- * Modal dialog with a heading and paragraphs. Content is escaped text.
- * Focus returns to the trigger, or to the same data-action if a re-render replaced it.
- */
+/** Content is escaped. Focus returns to the trigger, even if a re-render replaced it. */
 export function createDialog({ dialog, content, closeButton }) {
   let trigger = null;
   closeButton.addEventListener('click', () => dialog.close());

@@ -1,5 +1,4 @@
-// Browser API for the owner page. Talks only to same-origin routes.
-// The CSRF token returned by the session endpoint stays in memory; nothing is put in storage.
+// Same-origin requests only. The CSRF token stays in memory; nothing is put in storage.
 import { sendRequest } from '../shared/api-client.js';
 import { hasOwn } from '../shared/format.js';
 import { PERIODS } from '../shared/periods.js';

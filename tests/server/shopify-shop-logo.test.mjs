@@ -1,4 +1,3 @@
-// Reading the store logo for the TV: only a PNG or JPEG from Shopify's CDN is accepted.
 // Synthetic responses only; nothing here contacts Shopify.
 import test from 'node:test';
 import assert from 'node:assert/strict';

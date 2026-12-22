@@ -1,10 +1,8 @@
-/* The sample app at /demo: landing, setup, connections and settings pages, and the board scale
-   for the sample workspace. Loaded after shared/styles.css and shared/board.css. */
+/* The sample app at /demo. Loaded after shared/styles.css and shared/board.css. */
 .centered-text {
   text-align: center;
 }
-/* demo.html's summary for search engines and browsers without JavaScript. The app replaces it on
-   load, so it stays hidden while the script runs instead of flashing as unstyled text. */
+/* The summary for search engines and no-JavaScript browsers stays hidden while the script runs. */
 .page-fallback {
   visibility: hidden;
 }
@@ -895,8 +893,7 @@ dialog p {
     font-size: 11px;
   }
 }
-/* Sample dashboard board scale. The shared shell above already sets its rails and header;
-   TV mode removes this class and keeps the display layout. */
+/* Sample dashboard only; TV mode removes this class. */
 .sample-app .board {
   padding: 20px 24px 12px;
 }

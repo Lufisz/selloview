@@ -1,5 +1,4 @@
-// The owner page's Shopify client and views, and what the TV receives and shows. Data here is
-// SYNTHETIC and labelled as such.
+// Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { projectBoardForDisplay } from '../../server/screens/display-board.mjs';

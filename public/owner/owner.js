@@ -1,5 +1,4 @@
-// Owner page controller: owns state and events; markup lives in owner-view.js and store-view.js,
-// requests in owner-client.js and shopify-client.js. No browser storage, no secrets, no store data.
+// Owns state and events; the markup lives in owner-view.js and store-view.js.
 import {
   loadOwnerSession,
   loadRegistrationStatus,
@@ -542,8 +541,7 @@ function showEmailStep() {
   render();
 }
 
-// What each button with a data-action does. Whatever talks to the server runs exclusively, so a
-// double click cannot send a request twice; asking for a confirmation only redraws the page.
+// Server actions run exclusively, so a double click cannot send a request twice.
 const CLICK_ACTIONS = Object.freeze({
   'sign-out': () => runExclusively(handleSignOut),
   retry: () => runExclusively(refreshSession),

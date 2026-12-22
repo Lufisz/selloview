@@ -1,5 +1,3 @@
-// The page-code fingerprint a paired TV uses to reload itself after a deployment, and the
-// browser-side decision of when to reload. Synthetic files in a temporary directory only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

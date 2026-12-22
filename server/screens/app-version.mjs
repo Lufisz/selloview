@@ -1,19 +1,12 @@
-// Fingerprint of the page files the app serves. A paired TV receives it with every display
-// poll and reloads itself when it changes, so a TV left running never keeps old page code.
-//
-// Built from file names, sizes and modification times rather than contents: cheap enough to
-// recheck often, and any deployment changes at least one of them.
+// Fingerprint of the served page files: a paired TV reloads itself when it changes.
+// Uses names, sizes and times instead of contents, so it is cheap to recheck often.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const RECHECK_MS = 30 * 1000;
 
-/**
- * @param {string} publicDir   directory the files are served from
- * @param {Iterable<string>} filePaths  served paths such as '/tv/tv.js'
- * @returns {(nowMs?: number) => string} current version, recomputed at most every 30 seconds
- */
+/** The returned function recomputes the version at most every 30 seconds. */
 export function createAppVersion(publicDir, filePaths) {
   const sortedPaths = [...filePaths].sort();
   let version = '';

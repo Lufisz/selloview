@@ -1,5 +1,3 @@
-// The health route is for uptime monitors and container probes. It says only "ok" or
-// "unavailable", needs no session, and sits behind the same Host rule as every other route.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

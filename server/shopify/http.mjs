@@ -47,8 +47,7 @@ export function createShopifyFetch({
   const origin = `https://${store}`;
   const paths = new Set(['/admin/oauth/access_token', `/admin/api/${API_VERSION}/graphql.json`]);
 
-  // The only requests this transport makes: a POST to one of two fixed endpoints of this store,
-  // with no credentials, query or fragment in the address. Returns the parsed address.
+  // Allows only a POST to one of two fixed endpoints of this store. Returns the parsed address.
   function requireAllowedRequest(input, options) {
     let url;
     try {
@@ -68,8 +67,7 @@ export function createShopifyFetch({
     return url;
   }
 
-  // One request: no redirects or cookies, a bounded body, and an answer without the headers that
-  // no longer describe its decoded body.
+  // No redirects or cookies, a bounded body, and no headers that describe the encoded body.
   async function fetchBounded(url, options, signal) {
     const response = await fetchImpl(url.href, {
       ...options,

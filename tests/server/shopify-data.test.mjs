@@ -1,7 +1,4 @@
-// Workspace-scoped Shopify data: owner dashboard, paired TVs, cache reuse, renewal,
-// revocation, restart and disconnect. Real app server and collector over curl; Shopify's
-// answers are the SYNTHETIC fixture in synthetic-shopify.mjs, so none of this proves a live
-// installation.
+// Everything is real except Shopify's answers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

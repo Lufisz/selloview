@@ -1,6 +1,4 @@
-// The one way the owner and TV pages talk to the server: same-origin JSON requests with a timeout,
-// where a failure comes back as a value instead of an exception. The TV page loads this module
-// on old browsers.
+// Failures come back as values, not exceptions. The TV loads this module on old browsers.
 
 const REQUEST_TIMEOUT_MS = 12000;
 

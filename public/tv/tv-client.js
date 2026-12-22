@@ -1,5 +1,4 @@
-// Browser API for the TV page. Same-origin requests only; the challenge and display credentials
-// live in HttpOnly cookies the page cannot read, and nothing is put in browser storage.
+// The credentials live in HttpOnly cookies this page cannot read.
 import { sendRequest } from '../shared/api-client.js';
 
 const TV_CHALLENGE_URL = '/api/tv/challenge';
@@ -34,21 +33,14 @@ export async function loadDisplay(fetchImpl = fetch) {
   return { status: 'paired', display: result.data };
 }
 
-/**
- * How long a paired TV waits before asking for the board again. The server names the pace in its
- * answer, so a whole fleet can be slowed down from one place instead of with new page code on
- * every screen. A missing or unusable pace means the default; a usable one is held within bounds.
- */
+/** The server names the pace, so all screens can be slowed down from one place. */
 export function pollDelayMs(display) {
   const seconds = display ? display.pollSeconds : undefined;
   if (!Number.isFinite(seconds)) return DEFAULT_POLL_MS;
   return Math.min(MAX_POLL_MS, Math.max(MIN_POLL_MS, seconds * 1000));
 }
 
-/**
- * True when the server reports page code newer than the version this page started with.
- * A missing or malformed version never triggers a reload.
- */
+/** True when the server has newer page code. A missing or malformed version never reloads. */
 export function isNewAppVersion(loadedVersion, display) {
   const reported = display ? display.appVersion : undefined;
   if (typeof reported !== 'string' || reported === '') return false;

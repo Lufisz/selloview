@@ -1,9 +1,4 @@
-// Shared board renderers used by the sample demo, the owner board and the TV board.
-//
-// Contract: every function takes an explicit, already-normalised view model and
-// returns an HTML string. This module never imports fixtures, never fetches and
-// never reads global state. All text and numbers from the view model are escaped
-// here, so callers do not need to pre-escape.
+// Every function returns HTML and escapes all text itself, so callers pass plain values.
 import { escapeHtml, hasOwn, money, percentChange } from './format.js';
 import { icon, statusDot, actionButton, optionsHtml, safeShopifyAdminUrl } from './ui.js';
 
@@ -101,8 +96,7 @@ function classNames(...names) {
   return names.filter(Boolean).join(' ');
 }
 
-// The geometry comes from the caller's view model, so it is checked here: a bad number must not
-// reach the picture as "NaN".
+// Checked here, so a bad number never reaches the picture as "NaN".
 function hasUsableGeometry({ axisStep, plotStart, dotRadius }) {
   const hasAxis = Number.isFinite(axisStep) && axisStep > 0;
   const hasStart = Number.isFinite(plotStart) && plotStart >= 0 && plotStart < CHART.rightEdge;
@@ -143,10 +137,7 @@ function chartScale(chart) {
   };
 }
 
-/**
- * Two-series line chart. Safe for empty, all-zero and non-finite values.
- * @param {ChartModel} chart
- */
+/** Safe for empty, all-zero and non-finite values. @param {ChartModel} chart */
 export function renderChart(chart, { preview = false } = {}) {
   if (!chart.current.length || !hasUsableGeometry(chart)) {
     return `<p class="board-empty">${escapeHtml(chart.emptyText)}</p>`;

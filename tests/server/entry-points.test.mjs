@@ -1,5 +1,4 @@
-// The commands that operators, documentation and the example systemd unit rely on must keep
-// pointing at files that exist, and must not carry the old "beta" names.
+// Operators, the documentation and the systemd unit rely on these commands and files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

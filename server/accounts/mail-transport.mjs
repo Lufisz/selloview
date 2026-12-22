@@ -1,8 +1,4 @@
-// Server-only delivery of one-time sign-in codes.
-//
-// A transport is injected into the auth layer. The only production transport is Resend over
-// HTTPS, enabled solely by operator configuration. Without it, delivery fails closed: nothing is
-// pretended, logged or returned to the browser.
+// Delivers sign-in codes through Resend. Without configuration, sending fails.
 import { CodedError } from '../errors.mjs';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -22,10 +18,7 @@ export const unconfiguredTransport = Object.freeze({
   },
 });
 
-/**
- * Reads SELLOVIEW_RESEND_API_KEY and SELLOVIEW_MAIL_FROM. Both or neither: a half-configured provider is a
- * startup error rather than a quiet fallback.
- */
+/** Both settings or neither: a half-configured provider stops the start. */
 export function loadMailConfig(env = process.env) {
   const apiKey = env.SELLOVIEW_RESEND_API_KEY ?? '';
   const sender = env.SELLOVIEW_MAIL_FROM ?? '';
