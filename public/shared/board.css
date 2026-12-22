@@ -710,6 +710,18 @@ td:last-child {
     display: none;
   }
 }
+@media (max-width: 480px) {
+  th,
+  td {
+    padding-right: 8px;
+  }
+  td {
+    white-space: normal;
+  }
+  .order-amount {
+    white-space: nowrap;
+  }
+}
 /* The full-size board, not the hero's preview or TV mode, needs more readable supporting text. */
 .board:not(.board-preview):not(.board-tv) .metric-label {
   font-size: 12px;
