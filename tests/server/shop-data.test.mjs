@@ -185,7 +185,7 @@ test('a store above the order cap keeps its newest orders', async () => {
   });
   const newestFirst = [...oldestFirst].reverse();
 
-  // Sorts as Shopify does: oldest first unless the query asks for the reverse.
+  // Shopify sorts oldest first by default.
   function answer({ query, variables }) {
     if (query.includes('DashboardShop')) return { shop: SHOP };
     if (query.includes('DashboardInventory')) {

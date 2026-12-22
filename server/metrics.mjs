@@ -21,7 +21,7 @@ import { HISTORY_DAYS, validateStore } from './shopify/shop-data.mjs';
  *              week: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals },
  *              today: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals } }} periods
  * @property {{ days60: ChartSeries, month: ChartSeries, week: ChartSeries, today: ChartSeries }} charts
- *   Per period: 60, 30 or 7 local days, or the 24 hours of today. Days that were not read are left out.
+ *   Per period: 60, 30 or 7 local days, or the 24 hours of today.
  * @property {Array<{ number: string, createdAt: string, amountCents: number, paymentStatus: string, fulfillmentStatus: string, url?: string }>} recentOrders
  * @property {AttentionItem[]} attention  At most three.
  * @property {{ count: number, overdueCount: number }} backlog
@@ -47,7 +47,7 @@ const RECENT_ORDER_COUNT = 8;
 const WEEK_DAYS = 7;
 const THIRTY_DAYS = 30;
 const SIXTY_DAYS = 60;
-// How many days before today each period and its comparison reach back.
+// Days before today that each period and its comparison need.
 const DAYS_COMPARED = Object.freeze({
   today: 1,
   week: WEEK_DAYS * 2,
@@ -383,12 +383,10 @@ function buildTodayChart(orders, windows, nowMs, timeZone) {
   };
 }
 
-// For an order list that was cut off. Orders are read newest first, so the oldest days are the ones
-// missing. The charts leave those days out, and a comparison that needs them is emptied: the board
-// then says "No previous baseline" instead of showing growth that never happened.
+// Comparing with days that were not read would show growth that never happened.
 function dropUnreadDays({ periods, charts }, orders, today, timeZone) {
   const oldestOrder = orders.at(-1);
-  // The oldest order's own day may be only partly read, so the day after it is the first full one.
+  // The oldest day may be only partly read.
   const oldestReadDay = oldestOrder ? localDate(oldestOrder.at, timeZone) : today;
   const firstFullDay = addDays(oldestReadDay, 1);
 
