@@ -99,6 +99,7 @@ test('keeps the last snapshot and exposes only safe codes on failure', async () 
 
   assert.equal(toSafeErrorCode({ code: 'shpat_SECRET' }), 'refresh_failed');
   assert.equal(toSafeErrorCode({ code: 'bad_domain' }), 'bad_domain');
+  assert.equal(toSafeErrorCode({ code: 'api_throttled' }), 'api_throttled');
   assert.equal(toSafeErrorCode(undefined), 'refresh_failed');
 });
 
