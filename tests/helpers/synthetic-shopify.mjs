@@ -8,9 +8,12 @@ export const SCOPE_TEXT = 'read_all_orders,read_orders,read_products,read_invent
 
 const HOUR_MS = 3600 * 1000;
 const ORDER_COUNT = 12;
-// A tiny stand-in for the store logo: the PNG signature plus filler, served from the CDN host.
+// A real 1x1 PNG, so a browser can draw it, with text after it that tests can recognise.
 export const SYNTHETIC_LOGO_BYTES = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  ),
   Buffer.from('synthetic logo'),
 ]);
 const SYNTHETIC_LOGO_URL = 'https://cdn.shopify.com/s/files/1/0000/0001/files/logo.webp?v=1';
