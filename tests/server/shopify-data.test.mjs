@@ -478,7 +478,7 @@ function readFiguresHealth(scenario) {
 test('/healthz/figures reports refreshes that keep failing, then recovers', http, async (t) => {
   const { scenario, alice } = await connectedAlice(t);
   t.mock.method(console, 'error', () => {});
-  // Someone keeps watching while time passes, so every check makes one refresh due.
+  // Every check makes one refresh due.
   async function watchUntil(status) {
     return waitFor(
       async () => {

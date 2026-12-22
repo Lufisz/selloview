@@ -86,7 +86,7 @@ function createAppHandler({
     return reply(response, 200, { status: 'ok' });
   }
 
-  // For an alert, never for a restart: restarting this server does not fix Shopify.
+  // For alerts only: a restart does not fix Shopify.
   async function serveFiguresHealth(request, response) {
     if (await shopify.isStoreFailing()) return reply(response, 503, { status: 'failing' });
     return reply(response, 200, { status: 'ok' });

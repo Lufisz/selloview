@@ -6,8 +6,7 @@ import { buildSnapshot } from '../metrics.mjs';
 export const STALE_MS = 5 * 60 * 1000;
 // How often a connected workspace's figures are refreshed in the background.
 export const REFRESH_MS = 120 * 1000;
-// One failed refresh is normal. This many in a row, about ten minutes of someone watching, is
-// something the operator should hear about.
+// About ten minutes of failed refreshes while someone is watching.
 const FAILURES_BEFORE_ALERT = 5;
 
 // Only these error codes are ever shown to clients; anything else becomes 'refresh_failed'.
