@@ -256,18 +256,17 @@ test(
     scenario.upstream.state.graphqlOverride = () => ({ status: 401, json: { errors: 'revoked' } });
     scenario.clock.offsetMs = THREE_MINUTES_MS;
     await alice.browser.shopifyStatus();
-    await waitFor(
-      async () =>
-        (await alice.browser.shopifyStatus()).json.connection.state === 'reconnect_required',
-      { label: 'revocation noticed' },
-    );
+    // The database is updated last, so everything else has happened by then.
+    await waitFor(() => scenario.link(ALICE).state === 'reconnect_required', {
+      label: 'revocation saved',
+    });
     const status = await alice.browser.shopifyStatus();
+    assert.equal(status.json.connection.state, 'reconnect_required');
     assert.equal(status.json.snapshot, null);
     const display = await tv.loadDisplay();
     assert.equal(display.json.storeConnection.state, 'reconnect_required');
     assert.equal('board' in display.json, false, 'the TV clears its figures when access ends');
     assert.deepEqual(await scenario.grantFiles(), []);
-    assert.equal(scenario.link(ALICE).state, 'reconnect_required');
 
     await scenario.restart();
     const again = alice;
@@ -292,11 +291,11 @@ test(
       kind === 'refresh' ? { status: 400, json: { error: 'invalid_grant' } } : undefined;
     scenario.clock.offsetMs = TWO_HOURS_MS;
     await alice.browser.shopifyStatus();
-    await waitFor(
-      async () =>
-        (await alice.browser.shopifyStatus()).json.connection.state === 'reconnect_required',
-      { label: 'refresh refusal noticed' },
-    );
+    await waitFor(() => scenario.link(ALICE).state === 'reconnect_required', {
+      label: 'refresh refusal saved',
+    });
+    const status = await alice.browser.shopifyStatus();
+    assert.equal(status.json.connection.state, 'reconnect_required');
     assert.deepEqual(await scenario.grantFiles(), []);
   },
 );
