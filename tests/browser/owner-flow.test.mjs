@@ -227,17 +227,28 @@ test('saving settings sends the revision the page saw and shows what the server 
       '/api/screens': [NO_SCREENS],
       '/api/shopify': [storeAnswer()],
       '/api/settings': [
-        answer(200, { settings: { period: 'month', theme: 'dark' }, revision: 1 }),
+        answer(200, {
+          settings: { period: 'month', theme: 'dark', weeklyGoal: null },
+          revision: 1,
+        }),
         answer(409, {
           error: 'conflict',
-          settings: { period: 'today', theme: 'light' },
+          settings: { period: 'today', theme: 'light', weeklyGoal: null },
           revision: 5,
         }),
       ],
     },
     actions: [
-      { type: 'submit', form: 'settings', fields: { period: 'month', theme: 'dark' } },
-      { type: 'submit', form: 'settings', fields: { period: 'week', theme: 'light' } },
+      {
+        type: 'submit',
+        form: 'settings',
+        fields: { period: 'month', theme: 'dark', weeklyGoal: '' },
+      },
+      {
+        type: 'submit',
+        form: 'settings',
+        fields: { period: 'week', theme: 'light', weeklyGoal: '' },
+      },
     ],
   });
   const [, saved, conflicted] = result.steps;
@@ -246,7 +257,7 @@ test('saving settings sends the revision the page saw and shows what the server 
     {
       url: '/api/settings',
       method: 'POST',
-      body: { settings: { period: 'month', theme: 'dark' }, revision: 0 },
+      body: { settings: { period: 'month', theme: 'dark', weeklyGoal: null }, revision: 0 },
       csrf: CSRF_TOKEN,
     },
   ]);
@@ -259,6 +270,36 @@ test('saving settings sends the revision the page saw and shows what the server 
   assert.equal(conflicted.theme, 'light');
 });
 
+test('the weekly goal is saved as a number, and a wrong amount is never sent', () => {
+  const settings = { period: 'week', theme: 'light' };
+  const submitGoal = (weeklyGoal) => ({
+    type: 'submit',
+    form: 'settings',
+    fields: { ...settings, weeklyGoal },
+  });
+  const result = runOwnerPage({
+    routes: {
+      '/api/session': [ownerSession()],
+      '/api/screens': [NO_SCREENS],
+      '/api/shopify': [connectedStore()],
+      '/api/settings': [answer(200, { settings: { ...settings, weeklyGoal: 3500 }, revision: 1 })],
+    },
+    actions: [
+      { type: 'input', form: 'settings', name: 'weeklyGoal', value: '3,500' },
+      submitGoal('3,500'),
+      submitGoal('3 500'),
+    ],
+  });
+  const [, , refused, saved] = result.steps;
+
+  assert.deepEqual(refused.requests, []);
+  assert.match(refused.html, /Enter the goal as a whole amount/);
+  assert.match(refused.html, /name="weeklyGoal"[^>]*value="3,500"/, 'the typed text stays');
+  assert.equal(saved.requests[0].body.settings.weeklyGoal, 3500);
+  assert.match(saved.html, /name="weeklyGoal"[^>]*value="3500"/);
+  assert.match(saved.html, /goal-metric/);
+});
+
 test("the board's own period picker saves the same workspace setting", () => {
   const result = runOwnerPage({
     routes: {
@@ -266,7 +307,10 @@ test("the board's own period picker saves the same workspace setting", () => {
       '/api/screens': [NO_SCREENS],
       '/api/shopify': [connectedStore()],
       '/api/settings': [
-        answer(200, { settings: { period: 'month', theme: 'light' }, revision: 1 }),
+        answer(200, {
+          settings: { period: 'month', theme: 'light', weeklyGoal: null },
+          revision: 1,
+        }),
       ],
     },
     actions: [{ type: 'change', id: 'period', value: 'month' }],

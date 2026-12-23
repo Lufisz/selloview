@@ -18,6 +18,7 @@ const CODE_PATTERN = /^\d{8}$/;
 const EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const MAX_EMAIL_LENGTH = 254;
 const PAIRING_CODE_PATTERN = /^[A-Z0-9]{8}$/;
+const MAX_WEEKLY_GOAL = 100000000;
 
 export const ERROR_MESSAGES = Object.freeze({
   delivery_not_configured:
@@ -36,6 +37,8 @@ export const ERROR_MESSAGES = Object.freeze({
   registration_closed: 'New accounts are not available yet. Existing owners can still sign in.',
   registration_full: 'The beta is at capacity. Existing owners can still sign in.',
   invalid_format: 'Enter the 8-digit code from your email.',
+  invalid_goal:
+    'Enter the goal as a whole amount, without commas or points. Leave it empty for no goal.',
   invalid_pairing_code:
     'That screen code did not work. Check the code on the TV; it may have expired or been used already.',
   invalid_pairing_format: 'Enter the 8-character code shown on the TV.',
@@ -67,6 +70,19 @@ export function parseCode(text) {
   if (typeof text !== 'string') return null;
   const code = text.replace(/\s+/g, '');
   return CODE_PATTERN.test(code) ? code : null;
+}
+
+function isWeeklyGoal(value) {
+  return value === null || (Number.isInteger(value) && value >= 1 && value <= MAX_WEEKLY_GOAL);
+}
+
+/** Whole currency units, null when left empty, or undefined when the text is not a valid goal. */
+export function parseWeeklyGoal(text) {
+  const digits = text.replace(/\s+/g, '');
+  if (digits === '') return null;
+  if (!/^\d+$/.test(digits)) return undefined;
+  const goal = Number(digits);
+  return isWeeklyGoal(goal) ? goal : undefined;
 }
 
 /** Eight characters, ignoring case, spaces and hyphens, or null. */
@@ -110,7 +126,8 @@ function hasWorkspaceSettings(value) {
     value.revision >= 0 &&
     isObject(value.settings) &&
     hasOwn(PERIODS, value.settings.period) &&
-    ['light', 'dark'].includes(value.settings.theme)
+    ['light', 'dark'].includes(value.settings.theme) &&
+    isWeeklyGoal(value.settings.weeklyGoal)
   );
 }
 

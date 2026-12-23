@@ -97,6 +97,7 @@ export function renderSignIn(state) {
 function settingsFormHtml(workspace, message, tone, draft = {}) {
   const period = draft.period ?? workspace.settings.period;
   const theme = draft.theme ?? workspace.settings.theme;
+  const weeklyGoal = draft.weeklyGoal ?? workspace.settings.weeklyGoal ?? '';
   return `<form class="stacked-form owner-settings-form" data-form="settings">
     <div class="owner-fields">
       <div class="owner-field">
@@ -107,7 +108,12 @@ function settingsFormHtml(workspace, message, tone, draft = {}) {
         <label for="owner-theme">Appearance</label>
         <select id="owner-theme" name="theme">${optionsHtml(THEME_OPTIONS, theme)}</select>
       </div>
+      <div class="owner-field">
+        <label for="owner-weekly-goal">Weekly goal</label>
+        <input id="owner-weekly-goal" name="weeklyGoal" type="text" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="No goal" aria-describedby="owner-weekly-goal-hint" value="${escapeHtml(weeklyGoal)}">
+      </div>
     </div>
+    <p class="field-hint" id="owner-weekly-goal-hint">Total value of orders from Monday to Sunday, in your store's currency. Leave empty for no goal.</p>
     ${messageHtml(message, tone)}
     <button class="button secondary small" type="submit">Save for this workspace</button>
   </form>`;
@@ -246,7 +252,7 @@ function ownerHeaderHtml(session) {
  *   confirmDisconnect?: boolean, storeAction?: string, now?: number,
  *   connectError?: string, pairMessage?: string, pairTone?: 'error'|'info',
  *   userChoices?: Map<string, boolean>, screenDraft?: {code?: string, name?: string},
- *   settingsDraft?: {period?: string, theme?: string}}} state
+ *   settingsDraft?: {period?: string, theme?: string, weeklyGoal?: string}}} state
  */
 export function renderOwner(state) {
   const { session } = state;
@@ -285,7 +291,7 @@ export function renderOwner(state) {
       <div class="owner-columns">
         <section class="owner-panel" id="board-settings" aria-label="Board settings">
           <h2 class="owner-panel-title">Board settings</h2>
-          <p class="field-hint">Reporting period and appearance for this workspace's board and screens.</p>
+          <p class="field-hint">Reporting period, appearance and weekly goal for this workspace's board and screens.</p>
           ${settingsFormHtml(session.workspace, state.message, state.tone, state.settingsDraft)}
         </section>
         <section class="owner-panel" id="screens" aria-label="Screens">${screensSectionHtml(storeState)}</section>

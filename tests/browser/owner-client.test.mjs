@@ -8,6 +8,7 @@ import {
   messageForError,
   parseCode,
   parseEmail,
+  parseWeeklyGoal,
   requestSignInCode,
   saveWorkspaceSettings,
   signOut,
@@ -102,7 +103,11 @@ test('session loading separates signed-out from failure', async () => {
 
 const SESSION_VIEW = {
   owner: { email: 'owner@example.test' },
-  workspace: { name: 'My Selloview', revision: 3, settings: { period: 'month', theme: 'dark' } },
+  workspace: {
+    name: 'My Selloview',
+    revision: 3,
+    settings: { period: 'month', theme: 'dark', weeklyGoal: null },
+  },
   storeConnection: { state: 'setup_required', canConnect: false },
   csrfToken: 'abc',
 };
@@ -176,14 +181,14 @@ test('settings replies need valid settings and a revision, including conflicts',
       null,
       {},
       { settings: {}, revision: 1 },
-      { settings: { theme: 'dark', period: 'week' }, revision: -1 },
+      { settings: { theme: 'dark', period: 'week', weeklyGoal: null }, revision: -1 },
     ]) {
       const result = await saveWorkspaceSettings(input, fakeFetchReturning(status, body).fetchImpl);
       assert.equal(result.ok, false);
       assert.equal(result.error, 'malformed');
       assert.notEqual(result.status, 409, 'malformed conflicts must not be adopted by the page');
     }
-    const body = { settings: { theme: 'dark', period: 'week' }, revision: 1 };
+    const body = { settings: { theme: 'dark', period: 'week', weeklyGoal: null }, revision: 1 };
     const result = await saveWorkspaceSettings(input, fakeFetchReturning(status, body).fetchImpl);
     assert.equal(result.status, status);
     assert.deepEqual(result.data, body);
@@ -235,4 +240,25 @@ test('owner view shows the honest empty state, escapes values and offers sign ou
     'no metrics or fictional figures',
   );
   assert.equal(html.includes(SESSION_VIEW.csrfToken), false, 'the CSRF token is never rendered');
+});
+
+test('the weekly goal is a whole amount or empty', () => {
+  assert.equal(parseWeeklyGoal(''), null);
+  assert.equal(parseWeeklyGoal('  '), null);
+  assert.equal(parseWeeklyGoal(' 3 500 '), 3500);
+  for (const bad of ['0', '-5', '3,500', '3.500', '35.5', '1e3', 'abc', '100000001']) {
+    assert.equal(parseWeeklyGoal(bad), undefined, bad);
+  }
+});
+
+test('a settings reply with a missing or impossible goal is refused', async () => {
+  const input = { csrfToken: 'abc', settings: { weeklyGoal: 1 }, revision: 0 };
+  const replyWith = (weeklyGoal) => {
+    const body = { settings: { theme: 'dark', period: 'week', weeklyGoal }, revision: 1 };
+    return saveWorkspaceSettings(input, fakeFetchReturning(200, body).fetchImpl);
+  };
+  for (const bad of [undefined, '3500', 0, 1.5]) {
+    assert.equal((await replyWith(bad)).error, 'malformed', String(bad));
+  }
+  assert.equal((await replyWith(3500)).ok, true);
 });
