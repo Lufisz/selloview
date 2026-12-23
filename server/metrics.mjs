@@ -19,6 +19,7 @@ import { HISTORY_DAYS, validateStore } from './shopify/shop-data.mjs';
  *              month: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals },
  *              week: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals },
  *              today: { label: string, comparisonLabel: string, current: PeriodTotals, previous: PeriodTotals } }} periods
+ * @property {PeriodTotals} thisWeek  Monday 00:00 in the store's time zone until now.
  * @property {{ days60: ChartSeries, month: ChartSeries, week: ChartSeries, today: ChartSeries }} charts
  *   Per period: 60, 30 or 7 local days, or the 24 hours of today.
  * @property {Array<{ number: string, createdAt: string, amountCents: number, paymentStatus: string, fulfillmentStatus: string, url?: string }>} recentOrders
@@ -136,6 +137,12 @@ export function addDays(date, dayCount) {
   return new Date(Date.UTC(year, month - 1, day + dayCount)).toISOString().slice(0, 10);
 }
 
+function startOfWeek(date) {
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  const daysSinceMonday = (weekday + 6) % 7;
+  return addDays(date, -daysSinceMonday);
+}
+
 // Instant of local wall-clock time on a plain date (two-pass offset lookup; fine for midnight and ordinary times).
 export function localToInstant(date, timeZone, hour = 0, minute = 0, second = 0) {
   const formatter = getFormatter(timeZone);
@@ -226,6 +233,7 @@ function buildReportingWindows(nowMs, timeZone) {
     today,
     yesterday: addDays(today, -1),
     todayStart: localToInstant(today, timeZone),
+    mondayStart: localToInstant(startOfWeek(today), timeZone),
     weekStart: localToInstant(addDays(today, -WEEK_DAYS), timeZone),
     previousWeekStart: localToInstant(addDays(today, -WEEK_DAYS * 2), timeZone),
     days30Start: localToInstant(addDays(today, -THIRTY_DAYS), timeZone),
@@ -538,6 +546,7 @@ export function buildSnapshot(raw, now = new Date()) {
       notes: buildCoverageNotes(raw),
     },
     periods,
+    thisWeek: summarizeRange(orders, windows.mondayStart, nowMs + 1),
     charts,
     recentOrders: buildRecentOrders(orders, domain),
     attention: buildAttention({ raw, domain, overdueCount: backlog.overdueCount, inventory }),

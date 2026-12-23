@@ -130,6 +130,7 @@ export function isUsableSnapshot(value, { requireStoreDomain = true } = {}) {
     hasPeriod(periods?.month) &&
     hasPeriod(periods?.week) &&
     hasPeriod(periods?.today) &&
+    hasTotals(value.thisWeek) &&
     hasCharts(charts) &&
     hasAttentionItems(value.attention) &&
     hasRecentOrders(value.recentOrders) &&

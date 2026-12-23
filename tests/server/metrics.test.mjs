@@ -419,3 +419,21 @@ test('money parsing and aggregates stay within safe integers', () => {
   ];
   assert.equal(buildSnapshot(rawShopData(small), NOW).periods.week.current.valueCents, 350);
 });
+
+test('this week runs from Monday 00:00 in the store time zone until now', () => {
+  const thisWeekCents = (now, createdAt) =>
+    snapshotWithOrdersAt(new Date(now), createdAt).thisWeek.valueCents;
+
+  const wednesday = thisWeekCents('2026-10-21T12:00:00Z', [
+    '2026-10-18T21:59:59Z', // Sunday 23:59:59 local
+    '2026-10-18T22:00:00Z', // Monday 00:00 local
+    '2026-10-21T11:59:00Z',
+    '2026-10-21T13:00:00Z', // after now
+  ]);
+  assert.equal(wednesday, 200);
+
+  // The clocks change on Sunday 25 October, which still belongs to the week of the 19th.
+  assert.equal(thisWeekCents('2026-10-25T22:30:00Z', ['2026-10-18T22:00:00Z']), 100);
+  const nextMonday = ['2026-10-25T22:59:59Z', '2026-10-25T23:00:00Z'];
+  assert.equal(thisWeekCents('2026-10-25T23:30:00Z', nextMonday), 100);
+});
