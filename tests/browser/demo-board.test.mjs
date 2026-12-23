@@ -59,9 +59,9 @@ test('an empty list of days sums to zero', () => {
   assert.deepEqual(summarise([]), { revenue: 0, orders: 0, averageOrder: 0 });
 });
 
-test('goal progress clamps to 0 to 100 percent', () => {
+test('goal progress can pass 100 percent and is zero without a goal', () => {
   assert.equal(goalProgress(10000, 200), 50);
-  assert.equal(goalProgress(30000, 200), 100);
+  assert.equal(goalProgress(30000, 200), 150);
   assert.equal(goalProgress(10000, 0), 0);
 });
 

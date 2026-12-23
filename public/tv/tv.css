@@ -169,6 +169,22 @@ html.tv-fit,
   font-size: 6.6vh;
   margin: 0.8vh 0 1vh;
 }
+/* Older TVs ignore gap between flex items, hence the margin. */
+.tv-fit .board-tv .goal-values {
+  gap: 0;
+}
+.tv-fit .board-tv .goal-values > span {
+  font-size: 2.2vh;
+  margin-left: 0.9vw;
+  white-space: nowrap;
+}
+.tv-fit .board-tv .percent-symbol {
+  font-size: 2.4vh;
+}
+.tv-fit .board-tv .progress-track {
+  height: 1vh;
+  margin: 0.7vh 0 0;
+}
 .tv-fit .board-tv .change,
 .tv-fit .board-tv .metric-comparison {
   font-size: 1.4vh;

@@ -114,6 +114,7 @@ function renderBoardScreen(display, notice, now) {
       unavailableMessage: '',
       now,
       compact: true,
+      weeklyGoal: display.settings.weeklyGoal,
     }),
   );
   const model = { ...boardModel, logoUrl: logoUrlFor(display.board.shop) };
@@ -124,7 +125,7 @@ function renderBoardScreen(display, notice, now) {
 }
 
 /**
- * @param {{display: {screen: {name: string}, settings: {period: string, theme: string},
+ * @param {{display: {screen: {name: string}, settings: {period: string, theme: string, weeklyGoal?: number|null},
  *   storeConnection: {state: string}, board?: object}, notice: string, now?: number}} state
  *   `now` is the server's clock as of this render, so a TV with a wrong clock still judges
  *   stale data correctly.

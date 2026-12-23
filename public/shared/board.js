@@ -184,12 +184,13 @@ export function renderChart(chart, { preview = false } = {}) {
 }
 
 function renderGoalMetric(metric) {
-  const percent = Math.min(100, Math.max(0, finiteOrZero(metric.percent)));
-  const rounded = Math.round(percent);
+  const percent = Math.max(0, finiteOrZero(metric.percent));
+  const wholePercent = Math.floor(percent);
+  const barPercent = Math.min(100, percent);
   return `<section class="metric goal-metric">
       <div class="metric-label">${escapeHtml(metric.label)}</div>
-      <div class="goal-values"><div class="metric-value">${rounded}<span class="percent-symbol">%</span></div><span>${escapeHtml(metric.target)}</span></div>
-      <div class="progress-track" role="progressbar" aria-label="Weekly sales goal" aria-valuenow="${rounded}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>
+      <div class="goal-values"><div class="metric-value">${wholePercent}<span class="percent-symbol">%</span></div><span>${escapeHtml(metric.target)}</span></div>
+      <div class="progress-track" role="progressbar" aria-label="Weekly sales goal" aria-valuenow="${Math.floor(barPercent)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${barPercent}%"></span></div>
     </section>`;
 }
 

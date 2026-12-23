@@ -41,6 +41,7 @@ function snapshotFixture(overrides = {}) {
       week: period('2026-10-14 to 2026-10-20'),
       today: period('2026-10-21'),
     },
+    thisWeek: { valueCents: 15000, orders: 6, averageCents: 2500 },
     charts: { days60: series, month: series, week: series, today: series },
     backlog: { count: 1, overdueCount: 0 },
     attention: [
@@ -169,4 +170,44 @@ test('order counts say which orders they cover', () => {
   };
   assert.deepEqual(notes(true), ['0 over 24h · Last 60 days', 'Last 60 days']);
   assert.deepEqual(notes(false), ['0 over 24h · Newest orders only', 'Newest orders only']);
+});
+
+test('a weekly goal takes the fourth tile, whatever period the board shows', () => {
+  for (const period of ['today', 'week', 'month', 'days60']) {
+    const { metrics } = buildStoreBoardModel(boardInput({ period, weeklyGoal: 200 }));
+    assert.equal(metrics.length, 4);
+    assert.equal(metrics[3].kind, 'goal');
+    assert.equal(metrics[3].percent, 75);
+    assert.match(metrics[3].target, /^of SEK\s200$/);
+  }
+  const overGoal = buildStoreBoardModel(boardInput({ weeklyGoal: 100 }));
+  assert.equal(overGoal.metrics[3].percent, 150);
+  const noGoal = buildStoreBoardModel(boardInput({ weeklyGoal: null }));
+  assert.equal(noGoal.metrics[3].label, 'To fulfill');
+});
+
+test('with a goal, the orders to fulfill replace the overdue alert', () => {
+  const alert = (id) => ({ id, title: id, description: 'd' });
+  const alertsFor = ({ backlog, attention, weeklyGoal = 200 }) => {
+    const snapshot = snapshotFixture({ backlog, attention });
+    return buildStoreBoardModel(boardInput({ snapshot, weeklyGoal })).attention.items;
+  };
+  const titles = (input) => alertsFor(input).map((item) => item.title);
+  const backlog = { count: 6, overdueCount: 2 };
+  const attention = [alert('a'), alert('overdue'), alert('b')];
+
+  assert.deepEqual(titles({ backlog, attention }), ['6 orders to fulfill', 'a', 'b']);
+  assert.deepEqual(titles({ backlog, attention, weeklyGoal: null }), ['a', 'overdue', 'b']);
+  const [backlogAlert] = alertsFor({ backlog, attention });
+  assert.equal(backlogAlert.description, '2 over 24h · Last 60 days');
+  assert.equal(backlogAlert.action.href, `https://${SHOP_DOMAIN}/admin/orders`);
+
+  const oneWaiting = { count: 1, overdueCount: 0 };
+  const threeAlerts = ['a', 'b', 'c'].map(alert);
+  assert.deepEqual(titles({ backlog: oneWaiting, attention: threeAlerts }), [
+    '1 order to fulfill',
+    'a',
+    'b',
+  ]);
+  assert.deepEqual(titles({ backlog: { count: 0, overdueCount: 0 }, attention: [] }), []);
 });
