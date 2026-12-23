@@ -6,6 +6,7 @@ const DEFAULT_WORKSPACE_NAME = 'My dashboard';
 const MAX_REVISION = 1_000_000_000;
 const PERIOD_VALUES = Object.freeze(['today', 'week', 'month', 'days60']);
 const THEME_VALUES = Object.freeze(['light', 'dark']);
+const MAX_WEEKLY_GOAL = 100_000_000;
 const DEFAULT_SETTINGS = Object.freeze({ period: 'week', theme: 'light' });
 
 const WORKSPACE_SCHEMA = `
@@ -27,10 +28,16 @@ const WORKSPACE_SCHEMA = `
 /** Call after Better Auth's migration: workspace.owner_user_id references its user table. */
 export function applyWorkspaceSchema(database) {
   database.exec(WORKSPACE_SCHEMA);
+  const columns = database.prepare('PRAGMA table_info(workspace_settings)').all();
+  if (columns.some((column) => column.name === 'weekly_goal')) return;
+  database.exec(
+    `ALTER TABLE workspace_settings
+     ADD COLUMN weekly_goal INTEGER CHECK (weekly_goal BETWEEN 1 AND ${MAX_WEEKLY_GOAL})`,
+  );
 }
 
 const WORKSPACE_SELECT = `SELECT workspace.id, workspace.name, settings.period, settings.theme,
-    settings.revision
+    settings.weekly_goal, settings.revision
   FROM workspace
   JOIN workspace_settings AS settings ON settings.workspace_id = workspace.id`;
 
@@ -38,9 +45,14 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isWeeklyGoal(value) {
+  return value === null || (Number.isInteger(value) && value >= 1 && value <= MAX_WEEKLY_GOAL);
+}
+
 function isValidField(name, value) {
   if (name === 'period') return PERIOD_VALUES.includes(value);
   if (name === 'theme') return THEME_VALUES.includes(value);
+  if (name === 'weeklyGoal') return isWeeklyGoal(value);
   return false;
 }
 
@@ -61,7 +73,7 @@ function toWorkspace(row) {
     id: row.id,
     name: row.name,
     revision: row.revision,
-    settings: { period: row.period, theme: row.theme },
+    settings: { period: row.period, theme: row.theme, weeklyGoal: row.weekly_goal },
   };
 }
 
@@ -118,12 +130,13 @@ export function updateWorkspaceSettings(database, ownerUserId, { patch, expected
   const result = database
     .prepare(
       `UPDATE workspace_settings
-       SET period = ?, theme = ?, revision = revision + 1, updated_at = ?
+       SET period = ?, theme = ?, weekly_goal = ?, revision = revision + 1, updated_at = ?
        WHERE workspace_id = ? AND revision = ?`,
     )
     .run(
       nextSettings.period,
       nextSettings.theme,
+      nextSettings.weeklyGoal,
       new Date().toISOString(),
       workspace.id,
       expectedRevision,

@@ -178,9 +178,10 @@ test('schema 2 is refused until migrated; migration keeps accounts, sessions, sc
     .prepare("UPDATE workspace_settings SET period = 'month', theme = 'dark', revision = 4")
     .run();
 
-  // Emulate a version 2 file: the two tables version 3 adds do not exist.
+  // Emulate a version 2 file: without the tables of version 3 and the goal of version 4.
   database.exec(
-    'DROP TABLE shopify_oauth_attempt; DROP TABLE workspace_store; PRAGMA user_version = 2;',
+    `DROP TABLE shopify_oauth_attempt; DROP TABLE workspace_store;
+     ALTER TABLE workspace_settings DROP COLUMN weekly_goal; PRAGMA user_version = 2;`,
   );
   database.close();
   assert.throws(
@@ -198,7 +199,7 @@ test('schema 2 is refused until migrated; migration keeps accounts, sessions, sc
 
   const migrated = openInitializedDatabase(environment.databasePath);
   t.after(() => migrated.close());
-  assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 3);
+  assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 4);
   assert.equal(migrated.prepare('SELECT email FROM "user"').get().email, OWNER);
   assert.equal(
     migrated.prepare("SELECT id FROM session WHERE id = 'kept-session'").get().id,
@@ -209,8 +210,12 @@ test('schema 2 is refused until migrated; migration keeps accounts, sessions, sc
     'Kept TV',
   );
   assert.deepEqual(
-    { ...migrated.prepare('SELECT period, theme, revision FROM workspace_settings').get() },
-    { period: 'month', theme: 'dark', revision: 4 },
+    {
+      ...migrated
+        .prepare('SELECT period, theme, weekly_goal, revision FROM workspace_settings')
+        .get(),
+    },
+    { period: 'month', theme: 'dark', weekly_goal: null, revision: 4 },
   );
   assert.equal(migrated.prepare('SELECT COUNT(*) AS n FROM workspace_store').get().n, 0);
   assert.equal(migrated.prepare('SELECT COUNT(*) AS n FROM shopify_oauth_attempt').get().n, 0);

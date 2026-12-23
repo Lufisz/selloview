@@ -44,9 +44,17 @@ test(
     const aliceView = (await alice.browser.loadSession()).json;
     const bobView = (await bob.browser.loadSession()).json;
     assert.equal(aliceView.owner.email, ALICE);
-    assert.deepEqual(aliceView.workspace.settings, { period: 'month', theme: 'dark' });
+    assert.deepEqual(aliceView.workspace.settings, {
+      period: 'month',
+      theme: 'dark',
+      weeklyGoal: null,
+    });
     assert.equal(bobView.owner.email, BOB);
-    assert.deepEqual(bobView.workspace.settings, { period: 'today', theme: 'light' });
+    assert.deepEqual(bobView.workspace.settings, {
+      period: 'today',
+      theme: 'light',
+      weeklyGoal: null,
+    });
   },
 );
 
@@ -69,7 +77,11 @@ test('a caller cannot choose or reach another workspace', http, async (t) => {
   assert.equal(crossed.status, 403);
 
   const bobView = (await bob.browser.loadSession()).json;
-  assert.deepEqual(bobView.workspace.settings, { period: 'week', theme: 'light' });
+  assert.deepEqual(bobView.workspace.settings, {
+    period: 'week',
+    theme: 'light',
+    weeklyGoal: null,
+  });
   assert.equal(bobView.workspace.revision, 0);
 });
 
@@ -297,7 +309,11 @@ test(
     const afterRestart = await browser.loadSession();
     assert.equal(afterRestart.status, 200, 'the browser cookie is still a valid server session');
     assert.equal(afterRestart.json.owner.email, ALICE);
-    assert.deepEqual(afterRestart.json.workspace.settings, { period: 'days60', theme: 'dark' });
+    assert.deepEqual(afterRestart.json.workspace.settings, {
+      period: 'days60',
+      theme: 'dark',
+      weeklyGoal: null,
+    });
     assert.equal(handle.database.prepare('SELECT COUNT(*) AS total FROM workspace').get().total, 1);
     assert.equal(handle.database.prepare('SELECT id FROM workspace').get().id, workspaceBefore);
     assert.ok(session.csrfToken, 'a fresh session view issues a CSRF token');

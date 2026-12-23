@@ -89,7 +89,7 @@ test(
     const saved = await alice.browser.saveSettings({ period: 'month', theme: 'dark' }, 0);
     assert.equal(saved.status, 200);
     const updated = await tv.loadDisplay();
-    assert.deepEqual(updated.json.settings, { period: 'month', theme: 'dark' });
+    assert.deepEqual(updated.json.settings, { period: 'month', theme: 'dark', weeklyGoal: null });
     const html = renderPaired({
       display: updated.json,
       notice: '',

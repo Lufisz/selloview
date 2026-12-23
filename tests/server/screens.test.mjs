@@ -138,7 +138,7 @@ test('a TV pairs through an owner approval and then sees only its appearance', h
   ]);
   assert.equal(display.json.pollSeconds, 10, 'the server names the pace a screen polls at');
   assert.deepEqual(display.json.screen, { name: 'Office TV' });
-  assert.deepEqual(display.json.settings, { period: 'week', theme: 'light' });
+  assert.deepEqual(display.json.settings, { period: 'week', theme: 'light', weeklyGoal: null });
   assert.deepEqual(display.json.storeConnection, { state: 'setup_required' });
   const workspaceId = handle.database.prepare('SELECT id FROM workspace LIMIT 1').get().id;
   for (const forbidden of [ALICE, aliceSession.json.csrfToken, 'csrf', 'token', 'shopify']) {
@@ -151,7 +151,7 @@ test('a TV pairs through an owner approval and then sees only its appearance', h
   const saved = await alice.saveSettings({ theme: 'dark', period: 'month' }, 0);
   assert.equal(saved.status, 200);
   const updated = await tv.loadDisplay();
-  assert.deepEqual(updated.json.settings, { period: 'month', theme: 'dark' });
+  assert.deepEqual(updated.json.settings, { period: 'month', theme: 'dark', weeklyGoal: null });
   assert.equal(updated.json.revision, 1);
 
   const listed = await alice.listScreens();
@@ -592,8 +592,16 @@ test("each TV sees only its own workspace's appearance", http, async (t) => {
   const bobTv = await pairTv(handle, bob, 'Bob TV');
   await alice.saveSettings({ theme: 'dark', period: 'today' }, 0);
 
-  assert.deepEqual((await aliceTv.loadDisplay()).json.settings, { period: 'today', theme: 'dark' });
-  assert.deepEqual((await bobTv.loadDisplay()).json.settings, { period: 'week', theme: 'light' });
+  assert.deepEqual((await aliceTv.loadDisplay()).json.settings, {
+    period: 'today',
+    theme: 'dark',
+    weeklyGoal: null,
+  });
+  assert.deepEqual((await bobTv.loadDisplay()).json.settings, {
+    period: 'week',
+    theme: 'light',
+    weeklyGoal: null,
+  });
   assert.equal((await bobTv.loadDisplay()).json.screen.name, 'Bob TV');
 });
 

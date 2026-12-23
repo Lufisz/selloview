@@ -58,7 +58,11 @@ test(
     assert.equal(session.status, 200);
     assert.equal(session.json.owner.email, ALICE);
     assert.deepEqual(session.json.storeConnection, { state: 'setup_required', canConnect: false });
-    assert.deepEqual(session.json.workspace.settings, { period: 'week', theme: 'light' });
+    assert.deepEqual(session.json.workspace.settings, {
+      period: 'week',
+      theme: 'light',
+      weeklyGoal: null,
+    });
     assert.equal(Object.hasOwn(session.json, 'metrics'), false);
     assert.equal(session.text.includes(code), false);
 
