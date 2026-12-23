@@ -71,6 +71,12 @@ const malformedSnapshots = [
     },
   ],
   [
+    'missing totals for this week',
+    (snapshot) => {
+      delete snapshot.thisWeek;
+    },
+  ],
+  [
     'missing store timezone',
     (snapshot) => {
       delete snapshot.shop.timeZone;
