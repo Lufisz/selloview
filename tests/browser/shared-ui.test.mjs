@@ -334,3 +334,12 @@ test('shared modules do not import fixtures or fetch data', async () => {
     );
   }
 });
+
+test('a goal can pass 100% while its bar stays full, and is never rounded up', () => {
+  const goalAt = (percent) =>
+    renderMetric({ kind: 'goal', label: 'Goal', percent, target: 'of x' });
+  assert.match(goalAt(112.4), />112<span/);
+  assert.match(goalAt(112.4), /aria-valuenow="100"/);
+  assert.match(goalAt(112.4), /width:100%/);
+  assert.match(goalAt(99.9), />99<span/);
+});

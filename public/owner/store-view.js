@@ -207,6 +207,7 @@ export function renderOwnerBoard({ store, session, now, userChoices }) {
     period: normalizePeriod(session.workspace.settings.period),
     unavailableMessage: '',
     now,
+    weeklyGoal: session.workspace.settings.weeklyGoal,
   });
   // The demo opens the metric definition in a dialog; here it is printed below the board instead.
   const metrics = model.metrics.map((metric) => ({ ...metric, help: undefined }));

@@ -25,7 +25,7 @@ export function getPeriod(days, period) {
 }
 
 export function goalProgress(revenueCents, goalEuros) {
-  return goalEuros > 0 ? Math.min(100, Math.max(0, (revenueCents / (goalEuros * 100)) * 100)) : 0;
+  return goalEuros > 0 ? revenueCents / goalEuros : 0;
 }
 
 function buildDemoMetrics({ data, settings, period }) {

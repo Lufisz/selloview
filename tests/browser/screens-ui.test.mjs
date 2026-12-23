@@ -16,6 +16,7 @@ import {
 } from '../../public/tv/tv-client.js';
 import { renderOwner } from '../../public/owner/owner-view.js';
 import { renderPaired, renderWaiting } from '../../public/tv/tv-view.js';
+import { syntheticDisplay } from '../helpers/synthetic-snapshot.mjs';
 
 function fakeFetchReturning(status, body) {
   const calls = [];
@@ -193,4 +194,17 @@ test('TV views escape values and show no figures or owner data', () => {
   assert.match(paired, /dark-board/);
   assert.equal(/\$[0-9]|orders|revenue|owner@/i.test(paired), false);
   assert.match(renderPaired({ display, notice: 'Connection lost.' }), /Connection lost/);
+});
+
+test('a paired TV shows the weekly goal without any Shopify address', () => {
+  const show = (weeklyGoal) => {
+    const settings = { period: 'week', theme: 'light', weeklyGoal };
+    return renderPaired({ display: syntheticDisplay({ settings }), notice: '' });
+  };
+  const withGoal = show(100);
+  assert.match(withGoal, /goal-metric/);
+  assert.match(withGoal, /of €100/);
+  assert.match(withGoal, /2 orders to fulfill/);
+  assert.doesNotMatch(withGoal, /myshopify|admin\.shopify/);
+  assert.doesNotMatch(show(null), /goal-metric/);
 });

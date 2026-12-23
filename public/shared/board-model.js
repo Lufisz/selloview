@@ -4,6 +4,7 @@ import { safeShopifyAdminUrl } from './ui.js';
 import { BOARD_PERIOD_OPTIONS, PERIODS } from './periods.js';
 
 const STALE_AFTER_MS = 5 * 60 * 1000;
+const MAX_ATTENTION_ITEMS = 3;
 
 /** "FULFILLED" or "PARTIALLY_PAID" to "Fulfilled" or "Partially paid". */
 export function humanizeStatus(value) {
@@ -109,6 +110,10 @@ function ordersScope({ ordersComplete, historyDays }) {
   return ordersComplete ? `Last ${historyDays} days` : 'Newest orders only';
 }
 
+function backlogNote({ backlog, coverage }) {
+  return `${backlog.overdueCount} over 24h · ${ordersScope(coverage)}`;
+}
+
 function buildOrders(snapshot, compact) {
   const { currency, timeZone } = snapshot.shop;
   const storeDomain = normaliseStore(snapshot.shop.domain) ?? '';
@@ -123,12 +128,26 @@ function buildOrders(snapshot, compact) {
   };
 }
 
-function buildAttention(snapshot) {
+// With a goal, the backlog has no tile of its own and is listed here instead of the overdue alert.
+function selectAlerts(snapshot, weeklyGoal) {
+  const { count } = snapshot.backlog;
+  if (!weeklyGoal || count === 0) return snapshot.attention;
+
+  const backlogAlert = {
+    title: `${count} ${count === 1 ? 'order' : 'orders'} to fulfill`,
+    description: backlogNote(snapshot),
+    url: `https://${snapshot.shop.domain}/admin/orders`,
+  };
+  const otherAlerts = snapshot.attention.filter((alert) => alert.id !== 'overdue');
+  return [backlogAlert, ...otherAlerts].slice(0, MAX_ATTENTION_ITEMS);
+}
+
+function buildAttention(snapshot, weeklyGoal) {
   const storeDomain = normaliseStore(snapshot.shop.domain) ?? '';
   return {
     title: 'Needs attention',
     emptyText: 'No overdue orders or low-stock alerts in the available data.',
-    items: snapshot.attention.map((item) => {
+    items: selectAlerts(snapshot, weeklyGoal).map((item) => {
       const href = item.url ? safeShopifyAdminUrl(item.url, storeDomain) : '';
       return {
         title: item.title,
@@ -158,10 +177,27 @@ function buildChartModel(snapshot, period, currency) {
   };
 }
 
-function buildMetrics(snapshot, selected) {
+function buildBacklogMetric(snapshot) {
+  return {
+    label: 'To fulfill',
+    value: String(snapshot.backlog.count),
+    note: backlogNote(snapshot),
+  };
+}
+
+function buildGoalMetric(snapshot, weeklyGoal) {
+  return {
+    kind: 'goal',
+    label: "This week's goal",
+    // Cents divided by whole currency units is already a percentage.
+    percent: snapshot.thisWeek.valueCents / weeklyGoal,
+    target: `of ${money(weeklyGoal * 100, true, snapshot.shop.currency)}`,
+  };
+}
+
+function buildMetrics(snapshot, selected, weeklyGoal) {
   const { current, previous } = selected;
   const formatCents = (cents) => money(cents, false, snapshot.shop.currency);
-  const { count, overdueCount } = snapshot.backlog;
   return [
     {
       label: 'Order value',
@@ -179,21 +215,18 @@ function buildMetrics(snapshot, selected) {
       value: formatCents(current.averageCents),
       change: { current: current.averageCents, previous: previous.averageCents },
     },
-    {
-      label: 'To fulfill',
-      value: String(count),
-      note: `${overdueCount} over 24h · ${ordersScope(snapshot.coverage)}`,
-    },
+    weeklyGoal ? buildGoalMetric(snapshot, weeklyGoal) : buildBacklogMetric(snapshot),
   ];
 }
 
-/** `compact` drops the payment column for the TV. */
+/** `compact` drops the payment column for the TV; `weeklyGoal` is in whole currency units. */
 export function buildStoreBoardModel({
   snapshot,
   period,
   unavailableMessage,
   now,
   compact = false,
+  weeklyGoal = null,
 }) {
   const { currency, timeZone } = snapshot.shop;
   const selected = snapshot.periods[period];
@@ -207,10 +240,10 @@ export function buildStoreBoardModel({
     selectedPeriod: period,
     banner: warning ? { message: warning } : null,
     changeStyle: 'signs',
-    metrics: buildMetrics(snapshot, selected),
+    metrics: buildMetrics(snapshot, selected, weeklyGoal),
     comparisonText: selected.comparisonLabel,
     chart: buildChartModel(snapshot, period, currency),
-    attention: buildAttention(snapshot),
+    attention: buildAttention(snapshot, weeklyGoal),
     orders: buildOrders(snapshot, compact),
     status: buildFootnoteStatus(snapshot, unavailableMessage, now),
     scope: `${currency} · ${timeZone}`,
