@@ -11,7 +11,8 @@ import { CodedError } from '../errors.mjs';
 const MAX_EMAIL_LENGTH = 254;
 // 1: accounts + workspaces. 2: adds TV pairing challenges and display sessions.
 // 3: adds workspace store links and pending Shopify OAuth attempts.
-const SCHEMA_VERSION = 3;
+// 4: adds the optional weekly goal to the workspace settings.
+const SCHEMA_VERSION = 4;
 const EMAIL_PATTERN = /^[^\s@<>"',;()]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
 
 /** Failure with a stable code for the operator CLI. */

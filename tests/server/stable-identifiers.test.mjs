@@ -115,7 +115,7 @@ test(
 test('the database schema version and table layout are unchanged', http, async (t) => {
   const environment = await createAppEnvironment(t, { invites: [ALICE] });
   const handle = await startAppServer(t, environment);
-  assert.equal(handle.database.prepare('PRAGMA user_version').get().user_version, 3);
+  assert.equal(handle.database.prepare('PRAGMA user_version').get().user_version, 4);
 
   const tables = handle.database
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")

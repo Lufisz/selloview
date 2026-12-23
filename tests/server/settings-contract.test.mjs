@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import {
   applyWorkspaceSchema,
+  ensureWorkspace,
   updateWorkspaceSettings,
 } from '../../server/accounts/workspaces.mjs';
 import { renderOwner } from '../../public/owner/owner-view.js';
@@ -78,4 +79,20 @@ test('the server still refuses a period or theme nobody listed', () => {
 
   assert.equal(saveSettings(database, { period: 'forever' }, 0).status, 'invalid');
   assert.equal(saveSettings(database, { theme: 'neon' }, 0).status, 'invalid');
+});
+
+test('the weekly goal is optional, can be cleared and accepts only whole amounts', () => {
+  const database = createWorkspaceDatabase();
+  assert.equal(ensureWorkspace(database, OWNER_ID).settings.weeklyGoal, null);
+
+  const saved = saveSettings(database, { weeklyGoal: 3500 }, 0);
+  assert.deepEqual(saved.workspace?.settings, { period: 'week', theme: 'light', weeklyGoal: 3500 });
+  const themed = saveSettings(database, { theme: 'dark' }, 1);
+  assert.equal(themed.workspace.settings.weeklyGoal, 3500, 'other saves keep the goal');
+  const cleared = saveSettings(database, { weeklyGoal: null }, 2);
+  assert.equal(cleared.workspace.settings.weeklyGoal, null);
+
+  for (const weeklyGoal of [0, -5, 1.5, 100_000_001, '3500', true, undefined]) {
+    assert.equal(saveSettings(database, { weeklyGoal }, 3).status, 'invalid', String(weeklyGoal));
+  }
 });
