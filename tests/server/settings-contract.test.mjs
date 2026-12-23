@@ -7,6 +7,7 @@ import {
   ensureWorkspace,
   updateWorkspaceSettings,
 } from '../../server/accounts/workspaces.mjs';
+import { parseWeeklyGoal } from '../../public/owner/owner-client.js';
 import { renderOwner } from '../../public/owner/owner-view.js';
 import { PERIODS } from '../../public/shared/periods.js';
 import { syntheticSnapshot } from '../helpers/synthetic-snapshot.mjs';
@@ -95,4 +96,12 @@ test('the weekly goal is optional, can be cleared and accepts only whole amounts
   for (const weeklyGoal of [0, -5, 1.5, 100_000_001, '3500', true, undefined]) {
     assert.equal(saveSettings(database, { weeklyGoal }, 3).status, 'invalid', String(weeklyGoal));
   }
+});
+
+test('the browser and the server agree on the largest weekly goal', () => {
+  const database = createWorkspaceDatabase();
+  const largest = parseWeeklyGoal('100000000');
+  assert.equal(parseWeeklyGoal('100000001'), undefined);
+  assert.equal(saveSettings(database, { weeklyGoal: largest }, 0).status, 'ok');
+  assert.equal(saveSettings(database, { weeklyGoal: largest + 1 }, 1).status, 'invalid');
 });

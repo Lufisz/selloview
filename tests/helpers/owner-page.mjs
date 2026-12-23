@@ -12,7 +12,10 @@ export const SIGNED_OUT = answer(401, { error: 'unauthenticated' });
 export const NO_SCREENS = answer(200, { screens: [] });
 
 /** The answer to loading the session of a signed-in owner. */
-export function ownerSession({ settings = { period: 'week', theme: 'light' }, revision = 0 } = {}) {
+export function ownerSession({
+  settings = { period: 'week', theme: 'light', weeklyGoal: null },
+  revision = 0,
+} = {}) {
   return answer(200, {
     owner: { email: 'owner@example.test' },
     sessionExpiresAt: '2099-01-01T00:00:00.000Z',

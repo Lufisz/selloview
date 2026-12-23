@@ -8,6 +8,7 @@ import {
   parseCode,
   parseEmail,
   parsePairingCode,
+  parseWeeklyGoal,
   requestSignInCode,
   revokeScreen,
   saveWorkspaceSettings,
@@ -288,7 +289,12 @@ function adoptWorkspaceSettings({ settings, revision }) {
 
 async function handleSettings(form) {
   const formData = new FormData(form);
-  const settings = { period: formData.get('period'), theme: formData.get('theme') };
+  const weeklyGoal = parseWeeklyGoal(formData.get('weeklyGoal'));
+  if (weeklyGoal === undefined) {
+    setMessage(messageForError('invalid_goal'));
+    return render();
+  }
+  const settings = { period: formData.get('period'), theme: formData.get('theme'), weeklyGoal };
   const { csrfToken } = state.session;
   const result = await saveWorkspaceSettings({
     csrfToken,
