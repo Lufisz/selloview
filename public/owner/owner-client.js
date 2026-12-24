@@ -18,7 +18,7 @@ const CODE_PATTERN = /^\d{8}$/;
 const EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const MAX_EMAIL_LENGTH = 254;
 const PAIRING_CODE_PATTERN = /^[A-Z0-9]{8}$/;
-const MAX_WEEKLY_GOAL = 100000000;
+const MAX_WEEKLY_GOAL = 10000000000;
 
 export const ERROR_MESSAGES = Object.freeze({
   delivery_not_configured:
@@ -38,7 +38,7 @@ export const ERROR_MESSAGES = Object.freeze({
   registration_full: 'The beta is at capacity. Existing owners can still sign in.',
   invalid_format: 'Enter the 8-digit code from your email.',
   invalid_goal:
-    'Enter the goal as a whole amount, without commas or points. Leave it empty for no goal.',
+    'Enter a whole amount up to 10 000 000 000, without commas or points. Leave it empty for no goal.',
   invalid_pairing_code:
     'That screen code did not work. Check the code on the TV; it may have expired or been used already.',
   invalid_pairing_format: 'Enter the 8-character code shown on the TV.',

@@ -293,7 +293,7 @@ test('the weekly goal is saved as a number, and a wrong amount is never sent', (
   const [, , refused, saved] = result.steps;
 
   assert.deepEqual(refused.requests, []);
-  assert.match(refused.html, /Enter the goal as a whole amount/);
+  assert.match(refused.html, /Enter a whole amount up to 10 000 000 000/);
   assert.match(refused.html, /name="weeklyGoal"[^>]*value="3,500"/, 'the typed text stays');
   assert.equal(saved.requests[0].body.settings.weeklyGoal, 3500);
   assert.match(saved.html, /name="weeklyGoal"[^>]*value="3500"/);
