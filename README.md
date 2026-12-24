@@ -10,7 +10,7 @@ It runs on your own server and connects to Shopify with read-only access. All yo
 
 ![A short tour of the sample dashboard: home page, board and TV mode](docs/screenshots/tour.gif)
 
-*Sunday Supply is a fictional store. The weekly goal is currently only available in the demo.*
+*Sunday Supply is a fictional store.*
 
 ## How it works
 

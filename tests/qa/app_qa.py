@@ -13,6 +13,7 @@ OUTPUT.mkdir(parents=True, exist_ok=True)
 TV_SIZES = [(960, 540), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1080), (3840, 2160)]
 OWNER_WIDTHS = [360, 390, 768, 1440, 1920]
 LATEST_ORDERS = 8
+LARGEST_GOAL = '100000000'
 
 # A TV cannot scroll and its panels hide what does not fit, so each element is compared with the
 # panel that would cut it off.
@@ -95,6 +96,13 @@ def run_checks(browser, app, problems):
     if orders != LATEST_ORDERS:
         problems.append(f'tv-board: {orders} latest orders instead of {LATEST_ORDERS}')
     check_tv(tv, 'tv-board', '.metric-value, .orders-panel tr, .orders-panel td, .attention-item, .revenue-chart, .board-footnote')
+
+    owner.locator('#owner-weekly-goal').fill(LARGEST_GOAL)
+    owner.get_by_role('button', name='Save for this workspace').click()
+    owner.locator('.owner-board .goal-metric').wait_for()
+    check_owner(owner, 'owner-goal')
+    tv.locator('.goal-metric').wait_for()
+    check_tv(tv, 'tv-goal', '.metric-value, .goal-values > span, .progress-track, .attention-item, .board-footnote')
 
 
 def save_open_pages(browser):

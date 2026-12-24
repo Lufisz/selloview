@@ -41,7 +41,7 @@ const DIALOGS = {
   },
   source: {
     title: 'About Selloview',
-    body: `${BRAND_NAME} is an open-source Shopify dashboard for TVs. The code and self-hosting guide are at github.com/Lufisz/selloview. This demo uses fictional orders. Weekly goals are only available in the demo for now.`,
+    body: `${BRAND_NAME} is an open-source Shopify dashboard for TVs. The code and self-hosting guide are at github.com/Lufisz/selloview. This demo uses fictional orders.`,
   },
   support: {
     title: 'Support the project',
