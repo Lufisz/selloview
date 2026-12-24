@@ -51,7 +51,7 @@ Temporary directories come from `makeTemporaryDirectory`, never from `os.tmpdir(
 
 `tests/qa/browser_qa.py` drives the sample board in Chrome: the setup flow, period switching, settings, the dark TV view, and that every route fits widths from 360 to 1920 px, with no console errors and no request leaving the server. CI runs it on every pull request as the `Browser QA` check and keeps the screenshots of a failed run. It needs Python 3 with the pinned [Playwright](https://playwright.dev/python/) in `tests/qa/requirements.txt` and a Chrome or Chromium.
 
-`tests/qa/app_qa.py` covers the real pages. It starts the app with a synthetic store, pairs a TV by typing its code into the owner page, and checks that the TV fits seven screen sizes and the owner page fits widths from 360 to 1920 px. A failed run also saves a picture of each open page (`failed-1.png`, …). The browser of a real TV still needs a look by hand.
+`tests/qa/app_qa.py` covers the real pages. It starts the app with a synthetic store, pairs a TV by typing its code into the owner page, and checks that the TV fits seven screen sizes and the owner page fits widths from 360 to 1920 px. It also sets a weekly goal and checks both pages again. A failed run also saves a picture of each open page (`failed-1.png`, …). The browser of a real TV still needs a look by hand.
 
 ```sh
 python3 -m pip install -r tests/qa/requirements.txt
