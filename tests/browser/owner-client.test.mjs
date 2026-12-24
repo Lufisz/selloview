@@ -246,7 +246,7 @@ test('the weekly goal is a whole amount or empty', () => {
   assert.equal(parseWeeklyGoal(''), null);
   assert.equal(parseWeeklyGoal('  '), null);
   assert.equal(parseWeeklyGoal(' 3 500 '), 3500);
-  for (const bad of ['0', '-5', '3,500', '3.500', '35.5', '1e3', 'abc', '100000001']) {
+  for (const bad of ['0', '-5', '3,500', '3.500', '35.5', '1e3', 'abc', '10000000001']) {
     assert.equal(parseWeeklyGoal(bad), undefined, bad);
   }
 });

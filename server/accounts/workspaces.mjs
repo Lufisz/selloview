@@ -6,7 +6,8 @@ const DEFAULT_WORKSPACE_NAME = 'My dashboard';
 const MAX_REVISION = 1_000_000_000;
 const PERIOD_VALUES = Object.freeze(['today', 'week', 'month', 'days60']);
 const THEME_VALUES = Object.freeze(['light', 'dark']);
-const MAX_WEEKLY_GOAL = 100_000_000;
+// ceiling: 10 billion, upgrade: a currency needs more; the column check then needs a migration.
+const MAX_WEEKLY_GOAL = 10_000_000_000;
 const DEFAULT_SETTINGS = Object.freeze({ period: 'week', theme: 'light' });
 
 const WORKSPACE_SCHEMA = `

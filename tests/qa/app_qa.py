@@ -13,7 +13,7 @@ OUTPUT.mkdir(parents=True, exist_ok=True)
 TV_SIZES = [(960, 540), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1080), (3840, 2160)]
 OWNER_WIDTHS = [360, 390, 768, 1440, 1920]
 LATEST_ORDERS = 8
-LARGEST_GOAL = '100000000'
+LARGEST_GOAL = '10000000000'
 
 # A TV cannot scroll and its panels hide what does not fit, so each element is compared with the
 # panel that would cut it off.
